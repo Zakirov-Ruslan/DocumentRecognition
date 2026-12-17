@@ -18,6 +18,7 @@
 - Added document orientation classification (`DocOrientationClassifier`)
 - Added drawing layout detection (`DrawingLayoutDetector`)
 - Added wired table cell detection (`WiredTableCellDetector`)
+- Added OCR post-correction inference (`OcrPostCorrector`): Lightweight Char-Transformer (encoder + KV-cache decoder, CPU)
 - Added GOST Cyrillic text recognition model and character dictionary support
 - Added debug visualization helpers (`DrawDetections`) for layout and table-cell detectors
 

@@ -20,6 +20,7 @@ namespace DocumentRecognition.Infrastructure.Services
         private readonly string _layoutSignature;
         private readonly string _orientationSignature;
         private readonly string _tableSignature;
+        private readonly string _postCorrectionSignature;
 
         private bool _disposed;
 
@@ -28,20 +29,24 @@ namespace DocumentRecognition.Infrastructure.Services
             DrawingLayoutDetector layoutDetector,
             DocOrientationClassifier orientationClassifier,
             WiredTableCellDetector tableCellDetector,
+            OcrPostCorrector postCorrector,
             string ocrSignature,
             string layoutSignature,
             string orientationSignature,
-            string tableSignature)
+            string tableSignature,
+            string postCorrectionSignature)
         {
             OcrLite = ocrLite;
             LayoutDetector = layoutDetector;
             OrientationClassifier = orientationClassifier;
             TableCellDetector = tableCellDetector;
+            PostCorrector = postCorrector;
 
             _ocrSignature = ocrSignature;
             _layoutSignature = layoutSignature;
             _orientationSignature = orientationSignature;
             _tableSignature = tableSignature;
+            _postCorrectionSignature = postCorrectionSignature;
         }
 
         public OcrLite OcrLite { get; }
@@ -52,11 +57,17 @@ namespace DocumentRecognition.Infrastructure.Services
 
         public WiredTableCellDetector TableCellDetector { get; }
 
+        /// <summary>
+        /// Модель посткоррекции текста; <c>null</c>, если её файлы не найдены.
+        /// </summary>
+        public OcrPostCorrector PostCorrector { get; }
+
         public bool IsInitialized =>
             OcrLite.IsInitialized
             && LayoutDetector.IsInitialized
             && OrientationClassifier.IsInitialized
-            && TableCellDetector.IsInitialized;
+            && TableCellDetector.IsInitialized
+            && (PostCorrector == null || PostCorrector.IsInitialized);
 
         /// <summary>
         /// Создаёт набор движков под настройки, переиспользуя подходящие движки из <paramref name="previous"/>.
@@ -68,9 +79,17 @@ namespace DocumentRecognition.Infrastructure.Services
             if (settings == null)
                 throw new ArgumentNullException(nameof(settings));
 
-            GetSignatures(settings, out var ocrSignature, out var layoutSignature, out var orientationSignature, out var tableSignature);
+            GetSignatures(
+                settings,
+                out var ocrSignature,
+                out var layoutSignature,
+                out var orientationSignature,
+                out var tableSignature,
+                out var postCorrectionSignature);
 
             var modelsDirectory = settings.ResolveModelsDirectory();
+            var postCorrectionDirectory = settings.ResolvePostCorrectionDirectory();
+            var postCorrectorAvailable = OcrPostCorrector.IsModelAvailable(postCorrectionDirectory);
 
             var ocrLite = previous != null && previous._ocrSignature == ocrSignature
                 ? previous.OcrLite
@@ -97,15 +116,32 @@ namespace DocumentRecognition.Infrastructure.Services
                     settings.Provider,
                     settings.Threads);
 
+            OcrPostCorrector postCorrector;
+            if (previous != null && previous._postCorrectionSignature == postCorrectionSignature)
+            {
+                postCorrector = previous.PostCorrector;
+            }
+            else if (postCorrectorAvailable)
+            {
+                postCorrector = new OcrPostCorrector(postCorrectionDirectory, settings.Threads);
+            }
+            else
+            {
+                postCorrector = null;
+                Console.WriteLine($"[RecognitionEngines] Модель посткоррекции OCR не найдена: {postCorrectionDirectory ?? "<не задан каталог>"}. Посткоррекция отключена.");
+            }
+
             return new RecognitionEngines(
                 ocrLite,
                 layoutDetector,
                 orientationClassifier,
                 tableCellDetector,
+                postCorrector,
                 ocrSignature,
                 layoutSignature,
                 orientationSignature,
-                tableSignature);
+                tableSignature,
+                postCorrectionSignature);
         }
 
         /// <summary>
@@ -113,12 +149,19 @@ namespace DocumentRecognition.Infrastructure.Services
         /// </summary>
         public bool Matches(OcrSettings settings)
         {
-            GetSignatures(settings, out var ocrSignature, out var layoutSignature, out var orientationSignature, out var tableSignature);
+            GetSignatures(
+                settings,
+                out var ocrSignature,
+                out var layoutSignature,
+                out var orientationSignature,
+                out var tableSignature,
+                out var postCorrectionSignature);
 
             return _ocrSignature == ocrSignature
                 && _layoutSignature == layoutSignature
                 && _orientationSignature == orientationSignature
-                && _tableSignature == tableSignature;
+                && _tableSignature == tableSignature
+                && _postCorrectionSignature == postCorrectionSignature;
         }
 
         /// <summary>
@@ -130,7 +173,8 @@ namespace DocumentRecognition.Infrastructure.Services
                 OcrLite.InitializeAsync(),
                 LayoutDetector.InitializeAsync(),
                 OrientationClassifier.InitializeAsync(),
-                TableCellDetector.InitializeAsync());
+                TableCellDetector.InitializeAsync(),
+                PostCorrector != null ? PostCorrector.InitializeAsync() : Task.CompletedTask);
         }
 
         /// <summary>
@@ -154,6 +198,9 @@ namespace DocumentRecognition.Infrastructure.Services
 
             if (!ReferenceEquals(TableCellDetector, keep?.TableCellDetector))
                 TableCellDetector.Dispose();
+
+            if (PostCorrector != null && !ReferenceEquals(PostCorrector, keep?.PostCorrector))
+                PostCorrector.Dispose();
         }
 
         public void Dispose()
@@ -184,9 +231,11 @@ namespace DocumentRecognition.Infrastructure.Services
             out string ocrSignature,
             out string layoutSignature,
             out string orientationSignature,
-            out string tableSignature)
+            out string tableSignature,
+            out string postCorrectionSignature)
         {
             var modelsDirectory = settings.ResolveModelsDirectory();
+            var postCorrectionDirectory = settings.ResolvePostCorrectionDirectory();
 
             ocrSignature = Signature(
                 modelsDirectory,
@@ -210,6 +259,11 @@ namespace DocumentRecognition.Infrastructure.Services
             tableSignature = Signature(
                 Path.Combine(modelsDirectory, settings.WiredTableCellDetModel),
                 settings.Provider,
+                settings.Threads);
+
+            postCorrectionSignature = Signature(
+                postCorrectionDirectory,
+                OcrPostCorrector.IsModelAvailable(postCorrectionDirectory),
                 settings.Threads);
         }
 

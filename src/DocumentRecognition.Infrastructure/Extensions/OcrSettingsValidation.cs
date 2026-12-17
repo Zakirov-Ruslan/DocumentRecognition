@@ -1,3 +1,4 @@
+using DocumentRecognition.OnnxRecognizer;
 using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
@@ -43,6 +44,17 @@ namespace DocumentRecognition.Infrastructure.Extensions
 
                 if (new FileInfo(path).Length == 0)
                     errors.Add($"Файл модели «{model.Role}» пустой: {path}");
+            }
+
+            // Посткоррекция необязательна: если каталога нет, она просто отключается.
+            // Если каталог есть, но файлы неполные — сообщаем об этом.
+            var postCorrectionDirectory = settings.ResolvePostCorrectionDirectory();
+
+            if (!string.IsNullOrWhiteSpace(postCorrectionDirectory)
+                && Directory.Exists(postCorrectionDirectory)
+                && !OcrPostCorrector.IsModelAvailable(postCorrectionDirectory))
+            {
+                errors.Add($"Каталог модели посткоррекции OCR неполный (нужны encoder.onnx, decoder.onnx, onnx_meta.json): {postCorrectionDirectory}");
             }
 
             return errors;

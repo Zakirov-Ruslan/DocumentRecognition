@@ -85,6 +85,7 @@ namespace DocumentRecognition.WindowsForms
         {
             _recognitionOptions.Dpi = (int)numDpi.Value;
             _recognitionOptions.CleanImage = chkCleanImage.Checked;
+            _recognitionOptions.EnablePostCorrection = chkPostCorrection.Checked;
             _recognitionOptions.Normalize();
 
             return _recognitionOptions;
@@ -94,6 +95,7 @@ namespace DocumentRecognition.WindowsForms
         {
             numDpi.Value = DrawingRecognitionOptions.DefaultDpi;
             chkCleanImage.Checked = true;
+            chkPostCorrection.Checked = true;
 
             ApplyEngineSettings(new OcrSettings());
         }
@@ -275,6 +277,7 @@ namespace DocumentRecognition.WindowsForms
                         [nameof(OcrSettings.DrawingLayoutDetModel)] = settings.DrawingLayoutDetModel,
                         [nameof(OcrSettings.DocOrientationClsModel)] = settings.DocOrientationClsModel,
                         [nameof(OcrSettings.WiredTableCellDetModel)] = settings.WiredTableCellDetModel,
+                        [nameof(OcrSettings.PostCorrectionModelDir)] = settings.PostCorrectionModelDir,
                         [nameof(OcrSettings.Provider)] = settings.Provider.ToString(),
                         [nameof(OcrSettings.Threads)] = settings.Threads
                     }

@@ -54,6 +54,13 @@ namespace DocumentRecognition.Infrastructure.Extensions
         public string WiredTableCellDetModel { get; set; } = "RT-DETR-L_wired_table_cell_det.onnx";
 
         /// <summary>
+        /// Каталог модели посткоррекции OCR (encoder.onnx, decoder.onnx, onnx_meta.json):
+        /// относительный путь считается от <see cref="ResolveModelsDirectory"/>, абсолютный — как есть.
+        /// Если каталога нет, посткоррекция технических требований отключается.
+        /// </summary>
+        public string PostCorrectionModelDir { get; set; } = "ocr_postcorrection";
+
+        /// <summary>
         /// Провайдер выполнения ONNX-инференса.
         /// </summary>
         public InferenceExecutionProvider Provider { get; set; } = InferenceExecutionProvider.Auto;
@@ -75,6 +82,20 @@ namespace DocumentRecognition.Infrastructure.Extensions
             return Path.IsPathRooted(ModelsDir)
                 ? ModelsDir
                 : Path.Combine(AppContext.BaseDirectory, ModelsDir);
+        }
+
+        /// <summary>
+        /// Каталог модели посткоррекции: относительный путь — от каталога моделей,
+        /// абсолютный — как есть; <c>null</c>, если посткоррекция не настроена.
+        /// </summary>
+        public string ResolvePostCorrectionDirectory()
+        {
+            if (string.IsNullOrWhiteSpace(PostCorrectionModelDir))
+                return null;
+
+            return Path.IsPathRooted(PostCorrectionModelDir)
+                ? PostCorrectionModelDir
+                : Path.Combine(ResolveModelsDirectory(), PostCorrectionModelDir);
         }
 
         /// <summary>

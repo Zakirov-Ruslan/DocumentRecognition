@@ -39,6 +39,12 @@ namespace DocumentRecognition.Core.Models.Options
         public bool CleanImage { get; set; } = true;
 
         /// <summary>
+        /// <c>true</c> (по умолчанию) — применять модель посткоррекции OCR
+        /// к тексту блока технических требований (если модель установлена).
+        /// </summary>
+        public bool EnablePostCorrection { get; set; } = true;
+
+        /// <summary>
         /// Проверяет, попадает ли значение DPI в допустимый диапазон.
         /// </summary>
         public static bool IsDpiInRange(int dpi)

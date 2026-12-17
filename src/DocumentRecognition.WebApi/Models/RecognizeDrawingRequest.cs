@@ -20,5 +20,10 @@ namespace DocumentRecognition.WebApi.Models
         /// По умолчанию <c>true</c>.
         /// </summary>
         public bool? CleanImage { get; set; }
+
+        /// <summary>
+        /// Применять посткоррекцию OCR к тексту технических требований. По умолчанию <c>true</c>.
+        /// </summary>
+        public bool? EnablePostCorrection { get; set; }
     }
 }

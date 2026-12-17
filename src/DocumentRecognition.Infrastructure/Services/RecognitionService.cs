@@ -13,6 +13,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -160,7 +161,10 @@ namespace DocumentRecognition.Infrastructure.Services
 
                                 var ocrResult = engines.OcrLite.Detect(roiMat, detectOptions);
 
-                                technicalRequirementLines.Add(ocrResult.StrRes);
+                                var requirementText = options.EnablePostCorrection
+                                    ? ApplyPostCorrection(engines.PostCorrector, ocrResult)
+                                    : ocrResult.StrRes;
+                                technicalRequirementLines.Add(requirementText);
 
                                 // Все OCR-строки одного блока требований получают общий ключ:
                                 // он связывает наведение на изображение с пунктом списка в UI.
@@ -330,6 +334,36 @@ namespace DocumentRecognition.Infrastructure.Services
                     return res;
                 }
             }
+        }
+
+        /// <summary>
+        /// Применяет посткоррекцию к OCR-строкам блока и пересобирает многострочный текст.
+        /// Если модель отсутствует или вернула пустой результат, строка остаётся исходной.
+        /// </summary>
+        private static string ApplyPostCorrection(OcrPostCorrector postCorrector, OcrResult ocrResult)
+        {
+            if (ocrResult == null || ocrResult.TextBlocks == null)
+                return ocrResult?.StrRes;
+
+            if (postCorrector == null)
+                return ocrResult.StrRes;
+
+            var builder = new StringBuilder();
+
+            foreach (var textBlock in ocrResult.TextBlocks)
+            {
+                if (!string.IsNullOrWhiteSpace(textBlock.Text))
+                {
+                    var corrected = postCorrector.Correct(textBlock.Text);
+
+                    if (!string.IsNullOrWhiteSpace(corrected))
+                        textBlock.Text = corrected;
+                }
+
+                builder.AppendLine(textBlock.Text);
+            }
+
+            return builder.ToString();
         }
 
         /// <summary>

@@ -68,6 +68,12 @@ namespace DocumentRecognition.Console
                 Description = "Количество потоков CPU для ONNX-сессий (0 — авто)"
             };
 
+            var postCorrectionOption = new Option<bool>("--post-correction")
+            {
+                Description = "Посткоррекция текста технических требований (по умолчанию включена; --post-correction false — отключить)",
+                DefaultValueFactory = _ => true
+            };
+
             var rootCommand = new RootCommand(Description);
             rootCommand.Add(inputOption);
             rootCommand.Add(jsonOption);
@@ -77,6 +83,7 @@ namespace DocumentRecognition.Console
             rootCommand.Add(providerOption);
             rootCommand.Add(modelsDirOption);
             rootCommand.Add(threadsOption);
+            rootCommand.Add(postCorrectionOption);
 
             rootCommand.SetAction(async (parseResult, cancellationToken) =>
             {
@@ -94,7 +101,8 @@ namespace DocumentRecognition.Console
                 {
                     Dpi = dpi,
                     // Если запрошено отладочное изображение, рамки детекций в нём нужны.
-                    CleanImage = string.IsNullOrWhiteSpace(debugImagePath)
+                    CleanImage = string.IsNullOrWhiteSpace(debugImagePath),
+                    EnablePostCorrection = parseResult.GetValue(postCorrectionOption)
                 };
                 options.Normalize();
 
