@@ -12,19 +12,18 @@ using System.Threading.Tasks;
 namespace DocumentRecognition.OnnxRecognizer
 {
     /// <summary>
-    /// Инференс модели посткоррекции OCR (Lightweight Char-Transformer: encoder + decoder с KV-кэшем).
+    /// Инференс модели посткоррекции OCR (Lightweight Char-Transformer: encoder + decoder с KV-кэшем
+    /// в едином ONNX-графе с внутренним Loop-декодером).
     /// </summary>
     /// <remarks>
-    /// В каталоге модели должны лежать <c>onnx_meta.json</c> (словарь и конфигурация),
-    /// <c>encoder.onnx</c> и <c>decoder.onnx</c> (имена файлов читаются из метаданных).
-    /// Декодирование авторегрессивное (greedy), поэтому сессии создаются на CPU:
-    /// DirectML ненадёжно работает с динамическими KV-кэшами нулевого размера.
+    /// В каталоге модели должны лежать <c>onnx_meta.json</c> (словарь и конфигурация) и
+    /// <c>single.onnx</c> (имя файла читается из метаданных).
+    /// Инференс выполняется на CPU; декодер и greedy-цикл находятся внутри ONNX-графа.
     /// </remarks>
     public sealed class OcrPostCorrector : IInferenceEngine, IDisposable
     {
         private const string MetaFileName = "onnx_meta.json";
-        private const string DefaultEncoderFileName = "encoder.onnx";
-        private const string DefaultDecoderFileName = "decoder.onnx";
+        private const string DefaultSingleFileName = "single.onnx";
 
         private static readonly Regex NumberDegreeRegex = new Regex(@"^(\d{1,2})°\s+", RegexOptions.Compiled);
         private static readonly Regex DegreeCRegex = new Regex(@"°\s*[СC]", RegexOptions.Compiled);
@@ -33,15 +32,13 @@ namespace DocumentRecognition.OnnxRecognizer
         private static readonly Regex DoOtRegex = new Regex(@"(?<![А-Яа-яЁё])(до|от)(\d)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex NumberWordRegex = new Regex(@"^(\d{1,2})([А-ЯЁ][а-яё]{2,})", RegexOptions.Compiled);
         private static readonly Regex AbbrevAfterLowerRegex = new Regex(@"([а-яё])(ОСТ|ГОСТ|ТУ|ТТ|КПТВ|ЕСКД)(?![а-яё])", RegexOptions.Compiled);
-        private static readonly Regex AbbrevAfterDigitRegex = new Regex(@"([0-9а-яё])(ТУ|ГОСТ|ОСТ)(?![а-яё])", RegexOptions.Compiled);
+        private static readonly Regex AbbrevAfterDigitRegex = new Regex(@"([0-9])(ТУ|ГОСТ|ОСТ)(?=\s+\d)", RegexOptions.Compiled);
         private static readonly Regex TuCodeRegex = new Regex(@"(?<![А-Яа-яЁё])ТУ\s*(\d{2})(\d{6})(?=-)", RegexOptions.Compiled);
         private static readonly Regex RaRegex = new Regex(@"(?<![A-Za-zА-Яа-яЁё])R[аa]", RegexOptions.Compiled);
         private static readonly Regex RkRegex = new Regex(@"(?<![A-Za-zА-Яа-яЁё])R[КKк](\d)", RegexOptions.Compiled);
-        private static readonly Regex ConnectorRegex = new Regex(@"(?<![0-9A-Za-zА-Яа-яЁё])([Хх])[РрТт]?(\d+)", RegexOptions.Compiled);
         private static readonly Regex TtRegex = new Regex(@"(?<![A-Za-zА-Яа-яЁё])TT(?![A-Za-zА-Яа-яЁё])", RegexOptions.Compiled);
         private static readonly Regex PosRegex = new Regex(@"(?<![A-Za-zА-Яа-яЁё])ПОс(?![A-Za-zА-Яа-яЁё])", RegexOptions.Compiled);
         private static readonly Regex DigitLetterDigitRegex = new Regex(@"(?<=\d)([а-яё])(?=\d)", RegexOptions.Compiled);
-        private static readonly Regex PunctuationRegex = new Regex(@"([.,])([А-Яа-яЁё])", RegexOptions.Compiled);
         private static readonly Regex WhitespaceRegex = new Regex(@"\s+", RegexOptions.Compiled);
         private static readonly Regex DesignationRegex = new Regex(@"\.\d{3,}", RegexOptions.Compiled);
 
@@ -73,8 +70,7 @@ namespace DocumentRecognition.OnnxRecognizer
                 return false;
 
             return File.Exists(Path.Combine(modelDirectory, MetaFileName))
-                && File.Exists(Path.Combine(modelDirectory, DefaultEncoderFileName))
-                && File.Exists(Path.Combine(modelDirectory, DefaultDecoderFileName));
+                && File.Exists(Path.Combine(modelDirectory, DefaultSingleFileName));
         }
 
         /// <inheritdoc />
@@ -98,78 +94,146 @@ namespace DocumentRecognition.OnnxRecognizer
             ModelState state = _state.Value;
 
             long[] ids = Tokenize(state, text);
-            var srcTensor = new DenseTensor<long>(ids, new[] { 1, ids.Length });
+            string singleResult = DecodeSingle(state, ids, maxNewTokens);
+            return GuardCorrection(text, ApplyDomainRules(singleResult));
+        }
 
-            DenseTensor<float> crossK;
-            DenseTensor<float> crossV;
+        /// <summary>
+        /// Пакетная коррекция строк одним вызовом single.onnx (динамический batch).
+        /// Размер пакета задаётся параметром <paramref name="batchSize"/>.
+        /// </summary>
+        public string[] CorrectBatch(IReadOnlyList<string> texts, int batchSize = 32, int? maxNewTokens = null)
+        {
+            if (texts == null)
+                throw new ArgumentNullException(nameof(texts));
 
-            using (IDisposableReadOnlyCollection<DisposableNamedOnnxValue> encoderResult = state.Encoder.Run(
-                new[] { NamedOnnxValue.CreateFromTensor("src_ids", srcTensor) }))
-            {
-                crossK = ToDenseTensor(GetOutput(encoderResult, "cross_k", 0).AsTensor<float>());
-                crossV = ToDenseTensor(GetOutput(encoderResult, "cross_v", 1).AsTensor<float>());
-            }
+            var results = new string[texts.Count];
+            if (texts.Count == 0)
+                return results;
 
-            var maskData = new bool[ids.Length];
-            for (int i = 0; i < ids.Length; i++)
-                maskData[i] = ids[i] == state.PadId;
+            ModelState state = _state.Value;
+            int size = batchSize <= 0 ? 32 : batchSize;
 
-            var maskTensor = new DenseTensor<bool>(maskData, new[] { 1, ids.Length });
-
-            int[] pastDims = new[] { state.NumLayers, 1, state.NumHeads, 0, state.HeadDim };
-            var pastK = new DenseTensor<float>(new float[0], pastDims);
-            var pastV = new DenseTensor<float>(new float[0], pastDims);
-
-            long token = state.BosId;
-            long position = 0;
             int limit = Math.Min(maxNewTokens ?? (state.MaxLen - 1), state.MaxLen - 1);
-            int vocabSize = state.Vocab.Length;
+            if (limit < 0)
+                limit = 0;
 
-            var result = new StringBuilder();
-
-            for (int step = 0; step < limit; step++)
+            for (int start = 0; start < texts.Count; start += size)
             {
-                var tokenTensor = new DenseTensor<long>(new[] { token }, new[] { 1, 1 });
-                var positionTensor = new DenseTensor<long>(new[] { position }, new[] { 1, 1 });
+                int end = Math.Min(start + size, texts.Count);
+                var batchIndices = new List<int>();
+                var batchIds = new List<long[]>();
+                int maxWidth = 0;
 
+                for (int i = start; i < end; i++)
+                {
+                    string text = texts[i];
+                    if (string.IsNullOrEmpty(text))
+                    {
+                        results[i] = string.Empty;
+                        continue;
+                    }
+                    long[] ids = Tokenize(state, text);
+                    batchIndices.Add(i);
+                    batchIds.Add(ids);
+                    if (ids.Length > maxWidth)
+                        maxWidth = ids.Length;
+                }
+
+                int batchCount = batchIds.Count;
+                if (batchCount == 0)
+                    continue;
+
+                var srcTensor = new DenseTensor<long>(new[] { batchCount, maxWidth });
+                for (int row = 0; row < batchCount; row++)
+                {
+                    long[] ids = batchIds[row];
+                    for (int col = 0; col < maxWidth; col++)
+                        srcTensor[row, col] = col < ids.Length ? ids[col] : state.PadId;
+                }
+
+                var maxTensor = new DenseTensor<long>(new[] { (long)limit }, Array.Empty<int>());
                 NamedOnnxValue[] inputs =
                 {
-                    NamedOnnxValue.CreateFromTensor("token_ids", tokenTensor),
-                    NamedOnnxValue.CreateFromTensor("positions", positionTensor),
-                    NamedOnnxValue.CreateFromTensor("memory_key_padding_mask", maskTensor),
-                    NamedOnnxValue.CreateFromTensor("cross_k", crossK),
-                    NamedOnnxValue.CreateFromTensor("cross_v", crossV),
-                    NamedOnnxValue.CreateFromTensor("past_k", pastK),
-                    NamedOnnxValue.CreateFromTensor("past_v", pastV),
+                    NamedOnnxValue.CreateFromTensor("src_ids", srcTensor),
+                    NamedOnnxValue.CreateFromTensor("max_new_len", maxTensor),
                 };
 
-                using (IDisposableReadOnlyCollection<DisposableNamedOnnxValue> decoderResult = state.Decoder.Run(inputs))
+                using (IDisposableReadOnlyCollection<DisposableNamedOnnxValue> singleResult = state.Single.Run(inputs))
                 {
-                    Tensor<float> logits = GetOutput(decoderResult, "logits", 0).AsTensor<float>();
-                    Tensor<float> nextPastK = GetOutput(decoderResult, "past_k_out", 1).AsTensor<float>();
-                    Tensor<float> nextPastV = GetOutput(decoderResult, "past_v_out", 2).AsTensor<float>();
+                    DenseTensor<long> tokens = GetOutput(singleResult, "token_ids", 0).AsTensor<long>().ToDenseTensor();
+                    DenseTensor<long> stepsTensor = GetOutput(singleResult, "steps", 1).AsTensor<long>().ToDenseTensor();
+                    long steps = stepsTensor.GetValue(0);
 
-                    int nextId = ArgMaxLastStep(logits, vocabSize);
+                    int width = tokens.Dimensions.Length > 1 ? tokens.Dimensions[1] : (int)tokens.Length;
+                    int count = (int)Math.Min(Math.Max(0L, steps), width);
 
-                    if (nextId == state.EosId)
-                        break;
-
-                    if (nextId != state.PadId && nextId != state.BosId && nextId != state.UnkId
-                        && nextId >= 0 && nextId < vocabSize)
+                    for (int row = 0; row < batchCount; row++)
                     {
-                        result.Append(state.Vocab[nextId]);
+                        int originalIndex = batchIndices[row];
+                        int offset = row * width;
+                        var sb = new StringBuilder();
+                        for (int i = 0; i < count; i++)
+                        {
+                            long token = tokens.GetValue(offset + i);
+                            if (token == state.EosId)
+                                break;
+                            if (token != state.PadId && token != state.BosId && token != state.UnkId
+                                && token >= 0 && token < state.Vocab.Length)
+                            {
+                                sb.Append(state.Vocab[(int)token]);
+                            }
+                        }
+
+                        string corrected = ApplyDomainRules(sb.ToString());
+                        results[originalIndex] = GuardCorrection(texts[originalIndex], corrected);
                     }
-
-                    token = nextId;
-                    position++;
-
-                    pastK = ToDenseTensor(nextPastK);
-                    pastV = ToDenseTensor(nextPastV);
                 }
             }
 
-            string corrected = ApplyDomainRules(result.ToString());
-            return GuardCorrection(text, corrected);
+            return results;
+        }
+
+        private static string DecodeSingle(ModelState state, long[] ids, int? maxNewTokens)
+        {
+            int limit = Math.Min(maxNewTokens ?? (state.MaxLen - 1), state.MaxLen - 1);
+            if (limit < 0)
+                limit = 0;
+
+            var srcTensor = new DenseTensor<long>(ids, new[] { 1, ids.Length });
+            var maxTensor = new DenseTensor<long>(new[] { (long)limit }, Array.Empty<int>());
+
+            NamedOnnxValue[] inputs =
+            {
+                NamedOnnxValue.CreateFromTensor("src_ids", srcTensor),
+                NamedOnnxValue.CreateFromTensor("max_new_len", maxTensor),
+            };
+
+            using (IDisposableReadOnlyCollection<DisposableNamedOnnxValue> singleResult = state.Single.Run(inputs))
+            {
+                DenseTensor<long> tokens = GetOutput(singleResult, "token_ids", 0).AsTensor<long>().ToDenseTensor();
+                DenseTensor<long> stepsTensor = GetOutput(singleResult, "steps", 1).AsTensor<long>().ToDenseTensor();
+                long steps = stepsTensor.GetValue(0);
+
+                int width = tokens.Dimensions.Length > 1 ? tokens.Dimensions[1] : (int)tokens.Length;
+                int count = (int)Math.Min(Math.Max(0L, steps), width);
+
+                var result = new StringBuilder();
+                for (int i = 0; i < count; i++)
+                {
+                    long token = tokens.GetValue(i);
+                    if (token == state.EosId)
+                        break;
+
+                    if (token != state.PadId && token != state.BosId && token != state.UnkId
+                        && token >= 0 && token < state.Vocab.Length)
+                    {
+                        result.Append(state.Vocab[(int)token]);
+                    }
+                }
+
+                return result.ToString();
+            }
         }
 
         /// <summary>
@@ -194,7 +258,6 @@ namespace DocumentRecognition.OnnxRecognizer
             s = TuCodeRegex.Replace(s, "ТУ $1 $2");
             s = RaRegex.Replace(s, "Ra");
             s = RkRegex.Replace(s, "RK$1");
-            s = ConnectorRegex.Replace(s, NormalizeConnector);
             s = TtRegex.Replace(s, "ТТ");
             s = PosRegex.Replace(s, "ПОС");
 
@@ -209,55 +272,7 @@ namespace DocumentRecognition.OnnxRecognizer
                 return ch == 'х' || ch == 'x' ? m.Value : char.ToUpperInvariant(ch).ToString();
             });
 
-            s = PunctuationRegex.Replace(s, m =>
-            {
-                if (m.Groups[1].Value == ".")
-                {
-                    int index = m.Index;
-                    if (index >= 1 && IsCyrillicLetter(s[index - 1]) && (index < 2 || !IsCyrillicLetter(s[index - 2])))
-                        return m.Value;
-                }
-
-                return m.Groups[1].Value + " " + m.Groups[2].Value;
-            });
-
             return WhitespaceRegex.Replace(s, " ").Trim();
-        }
-
-        private static bool IsCyrillicLetter(char ch)
-        {
-            return (ch >= 'А' && ch <= 'я') || ch == 'Ё' || ch == 'ё';
-        }
-
-        private static string NormalizeConnector(Match match)
-        {
-            string value = match.Value;
-            var builder = new StringBuilder(value.Length);
-
-            for (int i = 0; i < value.Length; i++)
-            {
-                char ch = value[i];
-                switch (ch)
-                {
-                    case 'Х':
-                    case 'х':
-                        builder.Append('X');
-                        break;
-                    case 'Р':
-                    case 'р':
-                        builder.Append('P');
-                        break;
-                    case 'Т':
-                    case 'т':
-                        builder.Append('T');
-                        break;
-                    default:
-                        builder.Append(ch);
-                        break;
-                }
-            }
-
-            return builder.ToString();
         }
 
         /// <summary>
@@ -380,62 +395,37 @@ namespace DocumentRecognition.OnnxRecognizer
                         charToId[vocab[i][0]] = i;
                 }
 
-                JsonElement modelConfig = root.GetProperty("model_config");
-                int numLayers = modelConfig.GetProperty("num_layers").GetInt32();
-                int numHeads = modelConfig.GetProperty("nhead").GetInt32();
-                int dModel = modelConfig.GetProperty("d_model").GetInt32();
-
-                string encoderModel = DefaultEncoderFileName;
-                string decoderModel = DefaultDecoderFileName;
+                string singleModel = DefaultSingleFileName;
 
                 JsonElement files;
                 if (root.TryGetProperty("files", out files))
                 {
                     JsonElement file;
-                    if (files.TryGetProperty("encoder", out file))
-                        encoderModel = file.GetString() ?? encoderModel;
-                    if (files.TryGetProperty("decoder", out file))
-                        decoderModel = file.GetString() ?? decoderModel;
+                    if (files.TryGetProperty("single", out file))
+                        singleModel = file.GetString() ?? singleModel;
                 }
 
-                InferenceSession encoder = OnnxSessionFactory.Create(
-                    Path.Combine(_modelDirectory, encoderModel),
-                    nameof(OcrPostCorrector) + ".Encoder",
+                string singlePath = Path.Combine(_modelDirectory, singleModel);
+                if (!File.Exists(singlePath))
+                    throw new FileNotFoundException("Не найден единый файл модели посткоррекции: " + singlePath, singlePath);
+
+                InferenceSession single = OnnxSessionFactory.Create(
+                    singlePath,
+                    nameof(OcrPostCorrector) + ".Single",
                     InferenceExecutionProvider.Cpu,
                     _threads,
                     GraphOptimizationLevel.ORT_ENABLE_ALL);
 
-                InferenceSession decoder;
-
-                try
-                {
-                    decoder = OnnxSessionFactory.Create(
-                        Path.Combine(_modelDirectory, decoderModel),
-                        nameof(OcrPostCorrector) + ".Decoder",
-                        InferenceExecutionProvider.Cpu,
-                        _threads,
-                        GraphOptimizationLevel.ORT_ENABLE_ALL);
-                }
-                catch
-                {
-                    encoder.Dispose();
-                    throw;
-                }
-
                 return new ModelState
                 {
-                    Encoder = encoder,
-                    Decoder = decoder,
+                    Single = single,
                     Vocab = vocab.ToArray(),
                     CharToId = charToId,
                     PadId = GetSpecialId(special, "<pad>", 0),
                     BosId = GetSpecialId(special, "<bos>", 1),
                     EosId = GetSpecialId(special, "<eos>", 2),
                     UnkId = GetSpecialId(special, "<unk>", 3),
-                    MaxLen = root.TryGetProperty("max_len", out JsonElement maxLen) ? maxLen.GetInt32() : 200,
-                    NumLayers = numLayers,
-                    NumHeads = numHeads,
-                    HeadDim = dModel / numHeads
+                    MaxLen = root.TryGetProperty("max_len", out JsonElement maxLen) ? maxLen.GetInt32() : 200
                 };
             }
             finally
@@ -480,52 +470,9 @@ namespace DocumentRecognition.OnnxRecognizer
             return outputs[fallbackIndex];
         }
 
-        private static int ArgMaxLastStep(Tensor<float> logits, int vocabSize)
-        {
-            // logits имеет форму [1, tgt_len, vocab]; нужен последний временной шаг.
-            DenseTensor<float> dense = logits.ToDenseTensor();
-            int dataLength = (int)dense.Length;
-            int tgtLength = dataLength / vocabSize;
-            int offset = (tgtLength - 1) * vocabSize;
-
-            int bestId = 0;
-            float bestValue = float.NegativeInfinity;
-
-            for (int v = 0; v < vocabSize; v++)
-            {
-                float value = dense.GetValue(offset + v);
-                if (value > bestValue)
-                {
-                    bestValue = value;
-                    bestId = v;
-                }
-            }
-
-            return bestId;
-        }
-
-        private static DenseTensor<float> ToDenseTensor(Tensor<float> tensor)
-        {
-            DenseTensor<float> source = tensor.ToDenseTensor();
-            var dimensions = source.Dimensions;
-            var shape = new int[dimensions.Length];
-
-            for (int i = 0; i < dimensions.Length; i++)
-                shape[i] = dimensions[i];
-
-            int length = (int)source.Length;
-            var data = new float[length];
-
-            for (int i = 0; i < length; i++)
-                data[i] = source.GetValue(i);
-
-            return new DenseTensor<float>(data, shape);
-        }
-
         private sealed class ModelState : IDisposable
         {
-            public InferenceSession Encoder { get; set; }
-            public InferenceSession Decoder { get; set; }
+            public InferenceSession Single { get; set; }
             public string[] Vocab { get; set; }
             public Dictionary<char, int> CharToId { get; set; }
             public int PadId { get; set; }
@@ -533,14 +480,11 @@ namespace DocumentRecognition.OnnxRecognizer
             public int EosId { get; set; }
             public int UnkId { get; set; }
             public int MaxLen { get; set; }
-            public int NumLayers { get; set; }
-            public int NumHeads { get; set; }
-            public int HeadDim { get; set; }
 
             public void Dispose()
             {
-                Encoder.Dispose();
-                Decoder.Dispose();
+                if (Single != null)
+                    Single.Dispose();
             }
         }
     }

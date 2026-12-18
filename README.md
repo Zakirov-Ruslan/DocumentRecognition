@@ -103,7 +103,7 @@ flowchart TB
 | `ppocrv5_cyrillic_dict.txt` | 3.6 КБ | словарь PaddleOCR (кириллица) | словарь символов для OCR |
 | `techdoc_ori_cls.onnx` | ~7 МБ | классификатор ориентации, **fine-tune** под техдокументацию | ориентация страницы |
 | `ch_PP-LCNet_x1_0_textline_ori_cls_server.onnx` | ~7 МБ | PaddleOCR, **из коробки** | ориентация текстовой строки |
-| `ocr_postcorrection/encoder.onnx`, `decoder.onnx`, `onnx_meta.json` | ~8 МБ | Lightweight Char-Transformer, **fine-tune** под техтребования | посткоррекция текста блока технических требований |
+| `ocr_postcorrection/single.onnx`, `onnx_meta.json` | ~8 МБ | Lightweight Char-Transformer, **fine-tune** под техтребования | посткоррекция текста блока технических требований |
 
 Модель посткоррекции лежит в подкаталоге `ocr_postcorrection` и включается по умолчанию; отключить её для конкретного запроса можно параметром `enablePostCorrection=false` (WebApi), `--post-correction false` (консоль) или галочкой на вкладке «Настройки» (WinForms). Модель необязательна: если её файлов нет, посткоррекция технических требований отключается без ошибки (в лог выводится предупреждение). Если каталог есть, но файлы неполные — проверка настроек сообщит об этом.
 

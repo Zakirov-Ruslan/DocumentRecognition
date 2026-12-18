@@ -54,7 +54,7 @@ namespace DocumentRecognition.Infrastructure.Extensions
                 && Directory.Exists(postCorrectionDirectory)
                 && !OcrPostCorrector.IsModelAvailable(postCorrectionDirectory))
             {
-                errors.Add($"Каталог модели посткоррекции OCR неполный (нужны encoder.onnx, decoder.onnx, onnx_meta.json): {postCorrectionDirectory}");
+                errors.Add($"Каталог модели посткоррекции OCR неполный (нужны single.onnx, onnx_meta.json): {postCorrectionDirectory}");
             }
 
             return errors;

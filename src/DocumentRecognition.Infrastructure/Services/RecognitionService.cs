@@ -21,6 +21,8 @@ namespace DocumentRecognition.Infrastructure.Services
 {
     public class RecognitionService : IRecognizer
     {
+        private const int PostCorrectionBatchSize = 16;
+
         private readonly IOptionsMonitor<OcrSettings> _settingsMonitor;
         private readonly SemaphoreSlim _recognitionLock = new SemaphoreSlim(1, 1);
 
@@ -348,20 +350,34 @@ namespace DocumentRecognition.Infrastructure.Services
             if (postCorrector == null)
                 return ocrResult.StrRes;
 
-            var builder = new StringBuilder();
+            var textBlocks = ocrResult.TextBlocks;
+            var batchIndices = new List<int>(textBlocks.Count);
+            var batchTexts = new List<string>(textBlocks.Count);
 
-            foreach (var textBlock in ocrResult.TextBlocks)
+            for (var i = 0; i < textBlocks.Count; i++)
             {
-                if (!string.IsNullOrWhiteSpace(textBlock.Text))
+                var text = textBlocks[i].Text;
+                if (!string.IsNullOrWhiteSpace(text))
                 {
-                    var corrected = postCorrector.Correct(textBlock.Text);
-
-                    if (!string.IsNullOrWhiteSpace(corrected))
-                        textBlock.Text = corrected;
+                    batchIndices.Add(i);
+                    batchTexts.Add(text);
                 }
-
-                builder.AppendLine(textBlock.Text);
             }
+
+            if (batchTexts.Count > 0)
+            {
+                var correctedTexts = postCorrector.CorrectBatch(batchTexts, PostCorrectionBatchSize);
+                for (var i = 0; i < batchIndices.Count; i++)
+                {
+                    var corrected = correctedTexts[i];
+                    if (!string.IsNullOrWhiteSpace(corrected))
+                        textBlocks[batchIndices[i]].Text = corrected;
+                }
+            }
+
+            var builder = new StringBuilder();
+            foreach (var textBlock in textBlocks)
+                builder.AppendLine(textBlock.Text);
 
             return builder.ToString();
         }

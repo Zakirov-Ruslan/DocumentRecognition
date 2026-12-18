@@ -537,22 +537,10 @@ namespace DocumentRecognition.WindowsForms
         {
             txtTechnicalRequirements.Text = technicalRequirements is null || technicalRequirements.Length == 0
                 ? "Технические требования не найдены."
-                : BuildNumberedList(technicalRequirements);
+                : string.Join("\n\n", technicalRequirements);
 
             txtTechnicalRequirements.SelectionStart = 0;
             txtTechnicalRequirements.SelectionLength = 0;
-        }
-
-        private static string BuildNumberedList(string[] items)
-        {
-            var builder = new StringBuilder();
-
-            for (var i = 0; i < items.Length; i++)
-            {
-                builder.AppendLine($"{i + 1}. {items[i]}");
-            }
-
-            return builder.ToString().TrimEnd();
         }
     }
 }
