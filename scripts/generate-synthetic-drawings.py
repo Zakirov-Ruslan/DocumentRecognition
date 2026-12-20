@@ -281,14 +281,13 @@ def draw_title_block(image, draw):
     paste_center(image, tx + 160, ty + 47.5, "ООО Пример", 4.2, max_w_mm=48)
 
     sign_rows = [
-        ("Разраб.", "Петров", "01.02.2025"),
-        ("Пров.", "Иванов", "02.02.2025"),
-        ("Т. контр.", "Сидоров", "03.02.2025"),
-        ("Н. контр.", "Смирнов", "04.02.2025"),
-        ("Утв.", "Волков", "05.02.2025"),
+        (27.5, "Разраб.", "Петров", "01.02.2025"),
+        (32.5, "Пров.", "Иванов", "02.02.2025"),
+        (37.5, "Т. контр.", "Сидоров", "03.02.2025"),
+        (47.5, "Н. контр.", "Смирнов", "04.02.2025"),
+        (52.5, "Утв.", "Волков", "05.02.2025"),
     ]
-    for index, (role, name, date) in enumerate(sign_rows):
-        cy = 27.5 + index * 5
+    for cy, role, name, date in sign_rows:
         paste_center(image, tx + 8.5, ty + cy, role, 2.8, max_w_mm=16)
         paste_center(image, tx + 28.5, ty + cy, name, 3.4, max_w_mm=22)
         paste_center(image, tx + 60, ty + cy, date, 2.2, max_w_mm=9.5)
