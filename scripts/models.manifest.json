@@ -1,6 +1,6 @@
 ﻿{
-  "comment": "Манифест ONNX-моделей. baseUrl указывает на релиз v1.0.0-models; можно переопределить параметром -BaseUrl (например, зеркало на Hugging Face/ModelScope). Файлы должны лежать по адресу <baseUrl>/<name>; необязательное поле target задаёт путь сохранения относительно каталога моделей (по умолчанию совпадает с name).",
-  "baseUrl": "https://github.com/Zakirov-Ruslan/DocumentRecognition/releases/download/v1.0.0-models",
+  "comment": "Манифест ONNX-моделей. baseUrl указывает на релиз v1.0.1; можно переопределить параметром -BaseUrl (например, зеркало на Hugging Face/ModelScope). Файлы должны лежать по адресу <baseUrl>/<name>; необязательное поле target задаёт путь сохранения относительно каталога моделей (по умолчанию совпадает с name).",
+  "baseUrl": "https://github.com/Zakirov-Ruslan/DocumentRecognition/releases/download/v1.0.1",
   "files": [
     {
       "name": "drawing_det_v4.onnx",
@@ -38,6 +38,18 @@
       "target": "rec_gost_cyrillic/ppocrv5_cyrillic_dict.txt",
       "size": 3631,
       "sha256": "54d92ec6d2873654d1def513c7a95951402eac2f3b90f5c9c382640bb3f6bbb5"
+    },
+    {
+      "name": "ocr_postcorrection.onnx",
+      "target": "ocr_postcorrection/ocr_postcorrection.onnx",
+      "size": 8559748,
+      "sha256": "0c02fb4a314fb097d9f7f3e42bd6160d3d4754a60153395ceeb7b7c0d0655df0"
+    },
+    {
+      "name": "onnx_meta.json",
+      "target": "ocr_postcorrection/onnx_meta.json",
+      "size": 3186,
+      "sha256": "ead660bfeae3849dae67009734ea2e09dee232b7f1a4e246a848fe177ef74abb"
     }
   ]
 }
