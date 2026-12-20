@@ -1,6 +1,6 @@
 ﻿{
-  "comment": "Манифест ONNX-моделей. baseUrl указывает на релиз v1.0.1; можно переопределить параметром -BaseUrl (например, зеркало на Hugging Face/ModelScope). Файлы должны лежать по адресу <baseUrl>/<name>; необязательное поле target задаёт путь сохранения относительно каталога моделей (по умолчанию совпадает с name).",
-  "baseUrl": "https://github.com/Zakirov-Ruslan/DocumentRecognition/releases/download/v1.0.1",
+  "comment": "Манифест ONNX-моделей. baseUrl указывает на релиз v1.0.2; можно переопределить параметром -BaseUrl (например, зеркало на Hugging Face/ModelScope). Файлы должны лежать по адресу <baseUrl>/<name>; необязательное поле target задаёт путь сохранения относительно каталога моделей (по умолчанию совпадает с name).",
+  "baseUrl": "https://github.com/Zakirov-Ruslan/DocumentRecognition/releases/download/v1.0.2",
   "files": [
     {
       "name": "drawing_det_v4.onnx",
@@ -46,7 +46,7 @@
       "sha256": "7a397385055503f7e33ae638e5bdf30b8520177cd49994780210b20a7db06ece"
     },
     {
-      "name": "onnx_meta_v6.json",
+      "name": "onnx_meta.json",
       "target": "ocr_postcorrection/onnx_meta.json",
       "size": 3592,
       "sha256": "95b25c308ac7c226b6b89e3b0319cf277c6961872947f2f93ddaa4761763bcdc"
