@@ -6,12 +6,13 @@ namespace DocumentRecognition.WebApi.Models
     public sealed class RecognizeDrawingRequest
     {
         /// <summary>
-        /// PDF-файл с чертежом (поле формы <c>file</c>).
+        /// PDF-файл или растровое изображение с чертежом (поле формы <c>file</c>).
         /// </summary>
         public IFormFile? File { get; set; }
 
         /// <summary>
         /// DPI растеризации PDF. Обычно 200–900, по умолчанию 200.
+        /// Для растровых изображений используется как запасной, если DPI не оценён по макету.
         /// </summary>
         public int? Dpi { get; set; }
 

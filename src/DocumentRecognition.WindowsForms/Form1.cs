@@ -43,8 +43,8 @@ namespace DocumentRecognition.WindowsForms
         {
             using var openFileDialog = new OpenFileDialog
             {
-                Filter = "PDF (*.pdf)|*.pdf|Все файлы (*.*)|*.*",
-                Title = "Выберите документ"
+                Filter = "PDF и изображения (*.pdf;*.png;*.jpg;*.jpeg;*.bmp;*.tif;*.tiff;*.webp)|*.pdf;*.png;*.jpg;*.jpeg;*.bmp;*.tif;*.tiff;*.webp|PDF (*.pdf)|*.pdf|Изображения (*.png;*.jpg;*.jpeg;*.bmp;*.tif;*.tiff;*.webp)|*.png;*.jpg;*.jpeg;*.bmp;*.tif;*.tiff;*.webp|Все файлы (*.*)|*.*",
+                Title = "Выберите документ или изображение"
             };
 
             if (openFileDialog.ShowDialog() != DialogResult.OK)

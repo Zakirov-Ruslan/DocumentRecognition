@@ -33,6 +33,7 @@ namespace DocumentRecognition.Infrastructure.Extensions
             // и пересоздаются при изменении OcrSettings без перезапуска приложения.
             services.AddSingleton<IRecognizer, RecognitionService>();
             services.AddSingleton<IPdfServiceFactory, MuPdfServiceFactory>();
+            services.AddSingleton<IDocumentPageImageProvider, DocumentPageImageProvider>();
 
             services.AddScoped<DocumentRecognitionService>();
 

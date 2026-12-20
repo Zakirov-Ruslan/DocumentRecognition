@@ -9,8 +9,8 @@ namespace DocumentRecognition.Application.Services
 {
     /// <summary>
     /// Оркестратор распознавания документов.
-    /// Сейчас поддерживается только распознавание чертежей: PDF постранично
-    /// конвертируется в изображение и передаётся в <see cref="IRecognizer"/>.
+    /// Сейчас поддерживается распознавание чертежей: PDF растеризуется в изображение,
+    /// растровые изображения передаются в распознавание без изменения масштаба.
     /// </summary>
     /// <remarks>
     /// Задел на будущее: при появлении других видов документов (спецификации, ведомости и т.п.)
@@ -20,19 +20,20 @@ namespace DocumentRecognition.Application.Services
     /// </remarks>
     public class DocumentRecognitionService
     {
-        private readonly IPdfServiceFactory _pdfFactory;
+        private readonly IDocumentPageImageProvider _pageImageProvider;
         private readonly IRecognizer _drawingRecognizer;
 
-        public DocumentRecognitionService(IPdfServiceFactory pdfFactory, IRecognizer drawingRecognizer)
+        public DocumentRecognitionService(IDocumentPageImageProvider pageImageProvider, IRecognizer drawingRecognizer)
         {
-            _pdfFactory = pdfFactory ?? throw new ArgumentNullException(nameof(pdfFactory));
+            _pageImageProvider = pageImageProvider ?? throw new ArgumentNullException(nameof(pageImageProvider));
             _drawingRecognizer = drawingRecognizer ?? throw new ArgumentNullException(nameof(drawingRecognizer));
         }
 
         /// <summary>
-        /// Распознаёт чертёж (первую страницу PDF) и возвращает основную надпись и технические требования.
+        /// Распознаёт чертёж (первую страницу PDF или растровое изображение)
+        /// и возвращает основную надпись и технические требования.
         /// </summary>
-        /// <param name="inputStream">Поток с PDF-документом.</param>
+        /// <param name="inputStream">Поток с PDF-документом или растровым изображением.</param>
         /// <param name="options">Параметры обработки запроса (DPI, режим отладочного изображения).</param>
         public async Task<DrawingRecognitionResult> ProcessAsync(Stream inputStream, DrawingRecognitionOptions options)
         {
@@ -44,14 +45,14 @@ namespace DocumentRecognition.Application.Services
 
             options.Normalize();
 
-            using (var pdfDoc = await _pdfFactory.OpenDocumentAsync(inputStream))
+            using (var pageImage = await _pageImageProvider.GetFirstPageImageAsync(inputStream, options.Dpi))
             {
-                // TODO: Использовать встроенный текстовый слой PDF (pdfDoc.ExtractText()),
+                // TODO: Использовать встроенный текстовый слой PDF (IPdfDocument.ExtractText()),
                 // когда понадобится гибридный режим распознавания.
-                using (var jpegStream = pdfDoc.ConvertPageToJpegAsync(0, options.Dpi))
-                {
-                    return await _drawingRecognizer.RecognizeDrawing(jpegStream, options);
-                }
+                var recognitionOptions = options.Copy();
+                recognitionOptions.IsRasterImage = pageImage.IsRasterImage;
+
+                return await _drawingRecognizer.RecognizeDrawing(pageImage.ImageStream, recognitionOptions);
             }
         }
 
