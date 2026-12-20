@@ -47,14 +47,14 @@ namespace DocumentRecognition.Infrastructure.Extensions
         public string ModelsDir { get; set; } = "OnnxModels";
         public string DetModel { get; set; } = "ch_PP-OCRv5_det_server.onnx";
         public string ClsModel { get; set; } = "ch_PP-LCNet_x1_0_textline_ori_cls_server.onnx";
-        public string RecModel { get; set; } = "rec_gost_cyrillic_v7.onnx";
-        public string DictFile { get; set; } = "ppocrv5_cyrillic_dict.txt";
+        public string RecModel { get; set; } = "rec_gost_cyrillic/rec_gost_cyrillic_v7.onnx";
+        public string DictFile { get; set; } = "rec_gost_cyrillic/ppocrv5_cyrillic_dict.txt";
         public string DrawingLayoutDetModel { get; set; } = "drawing_det_v4.onnx";
         public string DocOrientationClsModel { get; set; } = "techdoc_ori_cls.onnx";
         public string WiredTableCellDetModel { get; set; } = "RT-DETR-L_wired_table_cell_det.onnx";
 
         /// <summary>
-        /// Каталог модели посткоррекции OCR (single.onnx, onnx_meta.json):
+        /// Каталог модели посткоррекции OCR (ocr_postcorrection.onnx, onnx_meta.json):
         /// относительный путь считается от <see cref="ResolveModelsDirectory"/>, абсолютный — как есть.
         /// Если каталога нет, посткоррекция технических требований отключается.
         /// </summary>

@@ -54,7 +54,13 @@ $broken = @()
 $downloaded = 0
 
 foreach ($file in $manifest.files) {
-    $target = Join-Path $Destination $file.name
+    $relativeTarget = [string]$file.name
+    $targetProperty = $file.PSObject.Properties['target']
+    if ($null -ne $targetProperty -and -not [string]::IsNullOrWhiteSpace([string]$targetProperty.Value)) {
+        $relativeTarget = [string]$targetProperty.Value
+    }
+
+    $target = Join-Path $Destination $relativeTarget
     $exists = Test-Path $target
 
     if ($exists) {
@@ -62,32 +68,37 @@ foreach ($file in $manifest.files) {
         $isValid = ($actual -eq $file.sha256)
 
         if ($isValid -and -not $Force) {
-            Write-Host ("[ok]    {0}" -f $file.name) -ForegroundColor Green
+            Write-Host ("[ok]    {0}" -f $relativeTarget) -ForegroundColor Green
             continue
         }
 
         if ($VerifyOnly) {
             if ($isValid) {
-                Write-Host ("[ok]    {0}" -f $file.name) -ForegroundColor Green
+                Write-Host ("[ok]    {0}" -f $relativeTarget) -ForegroundColor Green
             }
             else {
-                Write-Host ("[bad]   {0}: sha256 {1}" -f $file.name, $actual) -ForegroundColor Red
-                $broken += $file.name
+                Write-Host ("[bad]   {0}: sha256 {1}" -f $relativeTarget, $actual) -ForegroundColor Red
+                $broken += $relativeTarget
             }
             continue
         }
 
         if ($isValid) {
-            Write-Host ("[force] {0}: перекачиваю принудительно" -f $file.name) -ForegroundColor Yellow
+            Write-Host ("[force] {0}: перекачиваю принудительно" -f $relativeTarget) -ForegroundColor Yellow
         }
         else {
-            Write-Host ("[stale] {0}: хеш не совпадает, перекачиваю" -f $file.name) -ForegroundColor Yellow
+            Write-Host ("[stale] {0}: хеш не совпадает, перекачиваю" -f $relativeTarget) -ForegroundColor Yellow
         }
     }
     elseif ($VerifyOnly) {
-        Write-Host ("[miss]  {0}" -f $file.name) -ForegroundColor Yellow
-        $missing += $file.name
+        Write-Host ("[miss]  {0}" -f $relativeTarget) -ForegroundColor Yellow
+        $missing += $relativeTarget
         continue
+    }
+
+    $targetDirectory = Split-Path -Parent $target
+    if ($targetDirectory -and -not (Test-Path $targetDirectory)) {
+        New-Item -ItemType Directory -Path $targetDirectory -Force | Out-Null
     }
 
     if (Test-Path $target) {
@@ -97,17 +108,17 @@ foreach ($file in $manifest.files) {
     $url = "$source/$($file.name)"
     $temp = "$target.download"
 
-    Write-Host ("[get]   {0} <- {1}" -f $file.name, $url)
+    Write-Host ("[get]   {0} <- {1}" -f $relativeTarget, $url)
     Invoke-WebRequest -Uri $url -OutFile $temp -UseBasicParsing
 
     $actual = Get-Sha256 $temp
     if ($actual -ne $file.sha256) {
         Remove-Item $temp -Force
-        throw "Контрольная сумма не совпала для '$($file.name)'. Ожидалось $($file.sha256), получено $actual"
+        throw "Контрольная сумма не совпала для '$relativeTarget'. Ожидалось $($file.sha256), получено $actual"
     }
 
     Move-Item -Path $temp -Destination $target -Force
-    Write-Host ("[ok]    {0}" -f $file.name) -ForegroundColor Green
+    Write-Host ("[ok]    {0}" -f $relativeTarget) -ForegroundColor Green
     $downloaded++
 }
 

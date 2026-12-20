@@ -99,13 +99,15 @@ flowchart TB
 | `drawing_det_v4.onnx` | ~123 МБ | PaddleDetection, **fine-tune** под чертежи | детекция блоков чертежа |
 | `RT-DETR-L_wired_table_cell_det.onnx` | ~123 МБ | RT-DETR (PaddleDetection), **fine-tune** под ячейки таблиц | детекция ячеек таблицы штампа |
 | `ch_PP-OCRv5_det_server.onnx` | ~84 МБ | PaddleOCR, **из коробки** | детекция текстовых строк |
-| `rec_gost_cyrillic_v7.onnx` | ~8 МБ | PaddleOCR (CRNN), **fine-tune** под кириллицу/ГОСТ-шрифт | распознавание текста |
-| `ppocrv5_cyrillic_dict.txt` | 3.6 КБ | словарь PaddleOCR (кириллица) | словарь символов для OCR |
+| `rec_gost_cyrillic/rec_gost_cyrillic_v7.onnx` | ~8 МБ | PaddleOCR (CRNN), **fine-tune** под кириллицу/ГОСТ-шрифт | распознавание текста |
+| `rec_gost_cyrillic/ppocrv5_cyrillic_dict.txt` | 3.6 КБ | словарь PaddleOCR (кириллица) | словарь символов для OCR |
 | `techdoc_ori_cls.onnx` | ~7 МБ | классификатор ориентации, **fine-tune** под техдокументацию | ориентация страницы |
 | `ch_PP-LCNet_x1_0_textline_ori_cls_server.onnx` | ~7 МБ | PaddleOCR, **из коробки** | ориентация текстовой строки |
-| `ocr_postcorrection/single.onnx`, `onnx_meta.json` | ~8 МБ | Lightweight Char-Transformer, **fine-tune** под техтребования | посткоррекция текста блока технических требований |
+| `ocr_postcorrection/ocr_postcorrection.onnx`, `ocr_postcorrection/onnx_meta.json` | ~8 МБ | Lightweight Char-Transformer, **fine-tune** под техтребования | посткоррекция текста блока технических требований |
 
-Модель посткоррекции лежит в подкаталоге `ocr_postcorrection` и включается по умолчанию; отключить её для конкретного запроса можно параметром `enablePostCorrection=false` (WebApi), `--post-correction false` (консоль) или галочкой на вкладке «Настройки» (WinForms). Модель необязательна: если её файлов нет, посткоррекция технических требований отключается без ошибки (в лог выводится предупреждение). Если каталог есть, но файлы неполные — проверка настроек сообщит об этом.
+Модель распознавания текста `rec_gost_cyrillic_v7.onnx` и её словарь `ppocrv5_cyrillic_dict.txt` сгруппированы в подкаталоге `rec_gost_cyrillic`.
+
+Модель посткоррекции лежит в подкаталоге `ocr_postcorrection` (`ocr_postcorrection.onnx` + `onnx_meta.json`) и включается по умолчанию; отключить её для конкретного запроса можно параметром `enablePostCorrection=false` (WebApi), `--post-correction false` (консоль) или галочкой на вкладке «Настройки» (WinForms). Модель необязательна: если её файлов нет, посткоррекция технических требований отключается без ошибки (в лог выводится предупреждение). Если каталог есть, но файлы неполные — проверка настроек сообщит об этом.
 
 Инструменты обучения и экспорта:
 

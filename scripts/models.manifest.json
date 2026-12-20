@@ -1,5 +1,5 @@
 ﻿{
-  "comment": "Манифест ONNX-моделей. baseUrl указывает на релиз v1.0.0-models; можно переопределить параметром -BaseUrl (например, зеркало на Hugging Face/ModelScope). Файлы должны лежать по адресу <baseUrl>/<name>.",
+  "comment": "Манифест ONNX-моделей. baseUrl указывает на релиз v1.0.0-models; можно переопределить параметром -BaseUrl (например, зеркало на Hugging Face/ModelScope). Файлы должны лежать по адресу <baseUrl>/<name>; необязательное поле target задаёт путь сохранения относительно каталога моделей (по умолчанию совпадает с name).",
   "baseUrl": "https://github.com/Zakirov-Ruslan/DocumentRecognition/releases/download/v1.0.0-models",
   "files": [
     {
@@ -29,11 +29,13 @@
     },
     {
       "name": "rec_gost_cyrillic_v7.onnx",
+      "target": "rec_gost_cyrillic/rec_gost_cyrillic_v7.onnx",
       "size": 8076430,
       "sha256": "95a640aac991fa4f04a75d59601a1a9fbde86c1a6ff70b188ee66ae9a804bd7d"
     },
     {
       "name": "ppocrv5_cyrillic_dict.txt",
+      "target": "rec_gost_cyrillic/ppocrv5_cyrillic_dict.txt",
       "size": 3631,
       "sha256": "54d92ec6d2873654d1def513c7a95951402eac2f3b90f5c9c382640bb3f6bbb5"
     }

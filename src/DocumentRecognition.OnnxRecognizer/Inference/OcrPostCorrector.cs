@@ -17,13 +17,13 @@ namespace DocumentRecognition.OnnxRecognizer
     /// </summary>
     /// <remarks>
     /// В каталоге модели должны лежать <c>onnx_meta.json</c> (словарь и конфигурация) и
-    /// <c>single.onnx</c> (имя файла читается из метаданных).
+    /// <c>ocr_postcorrection.onnx</c> (имя файла читается из метаданных).
     /// Инференс выполняется на CPU; декодер и greedy-цикл находятся внутри ONNX-графа.
     /// </remarks>
     public sealed class OcrPostCorrector : IInferenceEngine, IDisposable
     {
         private const string MetaFileName = "onnx_meta.json";
-        private const string DefaultSingleFileName = "single.onnx";
+        private const string DefaultModelFileName = "ocr_postcorrection.onnx";
 
         private static readonly Regex NumberDegreeRegex = new Regex(@"^(\d{1,2})°\s+", RegexOptions.Compiled);
         private static readonly Regex DegreeCRegex = new Regex(@"°\s*[СC]", RegexOptions.Compiled);
@@ -70,7 +70,7 @@ namespace DocumentRecognition.OnnxRecognizer
                 return false;
 
             return File.Exists(Path.Combine(modelDirectory, MetaFileName))
-                && File.Exists(Path.Combine(modelDirectory, DefaultSingleFileName));
+                && File.Exists(Path.Combine(modelDirectory, DefaultModelFileName));
         }
 
         /// <inheritdoc />
@@ -99,7 +99,7 @@ namespace DocumentRecognition.OnnxRecognizer
         }
 
         /// <summary>
-        /// Пакетная коррекция строк одним вызовом single.onnx (динамический batch).
+        /// Пакетная коррекция строк одним вызовом ocr_postcorrection.onnx (динамический batch).
         /// Размер пакета задаётся параметром <paramref name="batchSize"/>.
         /// </summary>
         public string[] CorrectBatch(IReadOnlyList<string> texts, int batchSize = 32, int? maxNewTokens = null)
@@ -395,7 +395,7 @@ namespace DocumentRecognition.OnnxRecognizer
                         charToId[vocab[i][0]] = i;
                 }
 
-                string singleModel = DefaultSingleFileName;
+                string singleModel = DefaultModelFileName;
 
                 JsonElement files;
                 if (root.TryGetProperty("files", out files))
