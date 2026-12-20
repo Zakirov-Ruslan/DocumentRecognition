@@ -25,5 +25,10 @@ namespace DocumentRecognition.WebApi.Models
         /// Применять посткоррекцию OCR к тексту технических требований. По умолчанию <c>true</c>.
         /// </summary>
         public bool? EnablePostCorrection { get; set; }
+
+        /// <summary>
+        /// Корректировать ориентацию документа классификатором ориентации. По умолчанию <c>true</c>.
+        /// </summary>
+        public bool? EnableOrientationCorrection { get; set; }
     }
 }

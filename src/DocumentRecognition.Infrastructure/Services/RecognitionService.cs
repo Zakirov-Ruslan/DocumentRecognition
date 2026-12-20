@@ -120,7 +120,11 @@ namespace DocumentRecognition.Infrastructure.Services
 
             using (Mat srcMat = Cv2.ImDecode(imageBytes, ImreadModes.Color))
             {
-                using (var orientedMat = engines.OrientationClassifier.EnsureImageOrientation(srcMat))
+                var orientedMat = options.EnableOrientationCorrection
+                    ? engines.OrientationClassifier.EnsureImageOrientation(srcMat)
+                    : srcMat;
+
+                try
                 {
                     var layoutDetections = engines.LayoutDetector.Detect(orientedMat);
 
@@ -334,6 +338,11 @@ namespace DocumentRecognition.Infrastructure.Services
                         options.Dpi);
 
                     return res;
+                }
+                finally
+                {
+                    if (!ReferenceEquals(orientedMat, srcMat))
+                        orientedMat.Dispose();
                 }
             }
         }

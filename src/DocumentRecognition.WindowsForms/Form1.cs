@@ -93,6 +93,7 @@ namespace DocumentRecognition.WindowsForms
             _recognitionOptions.Dpi = (int)numDpi.Value;
             _recognitionOptions.CleanImage = chkCleanImage.Checked;
             _recognitionOptions.EnablePostCorrection = chkPostCorrection.Checked;
+            _recognitionOptions.EnableOrientationCorrection = chkOrientationCorrection.Checked;
             _recognitionOptions.Normalize();
 
             return _recognitionOptions;
@@ -103,6 +104,7 @@ namespace DocumentRecognition.WindowsForms
             numDpi.Value = DrawingRecognitionOptions.DefaultDpi;
             chkCleanImage.Checked = true;
             chkPostCorrection.Checked = true;
+            chkOrientationCorrection.Checked = true;
 
             ApplyEngineSettings(new OcrSettings());
         }

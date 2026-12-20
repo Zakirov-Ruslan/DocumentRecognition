@@ -47,6 +47,7 @@
             btnResetSettings = new Button();
             chkCleanImage = new CheckBox();
             chkPostCorrection = new CheckBox();
+            chkOrientationCorrection = new CheckBox();
             lblDpiHint = new Label();
             numDpi = new NumericUpDown();
             lblDpi = new Label();
@@ -221,6 +222,7 @@
             // tabPageSettings
             // 
             tabPageSettings.Controls.Add(btnResetSettings);
+            tabPageSettings.Controls.Add(chkOrientationCorrection);
             tabPageSettings.Controls.Add(chkPostCorrection);
             tabPageSettings.Controls.Add(chkCleanImage);
             tabPageSettings.Controls.Add(lblDpiHint);
@@ -294,12 +296,24 @@
             chkPostCorrection.Text = "Посткоррекция текста технических требований (OCR)";
             chkPostCorrection.UseVisualStyleBackColor = true;
             // 
+            // chkOrientationCorrection
+            // 
+            chkOrientationCorrection.AutoSize = true;
+            chkOrientationCorrection.Checked = true;
+            chkOrientationCorrection.CheckState = CheckState.Checked;
+            chkOrientationCorrection.Location = new Point(12, 150);
+            chkOrientationCorrection.Name = "chkOrientationCorrection";
+            chkOrientationCorrection.Size = new Size(240, 19);
+            chkOrientationCorrection.TabIndex = 5;
+            chkOrientationCorrection.Text = "Корректировать ориентацию документа";
+            chkOrientationCorrection.UseVisualStyleBackColor = true;
+            // 
             // btnResetSettings
             // 
-            btnResetSettings.Location = new Point(12, 160);
+            btnResetSettings.Location = new Point(12, 185);
             btnResetSettings.Name = "btnResetSettings";
             btnResetSettings.Size = new Size(160, 29);
-            btnResetSettings.TabIndex = 5;
+            btnResetSettings.TabIndex = 6;
             btnResetSettings.Text = "Сбросить настройки";
             btnResetSettings.UseVisualStyleBackColor = true;
             btnResetSettings.Click += btnResetSettings_Click;
@@ -307,74 +321,74 @@
             // lblProvider
             // 
             lblProvider.AutoSize = true;
-            lblProvider.Location = new Point(12, 206);
+            lblProvider.Location = new Point(12, 231);
             lblProvider.Name = "lblProvider";
             lblProvider.Size = new Size(128, 15);
-            lblProvider.TabIndex = 6;
+            lblProvider.TabIndex = 7;
             lblProvider.Text = "Провайдер инференса:";
             // 
             // cmbProvider
             // 
             cmbProvider.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbProvider.FormattingEnabled = true;
-            cmbProvider.Location = new Point(12, 228);
+            cmbProvider.Location = new Point(12, 253);
             cmbProvider.Name = "cmbProvider";
             cmbProvider.Size = new Size(220, 23);
-            cmbProvider.TabIndex = 7;
+            cmbProvider.TabIndex = 8;
             // 
             // lblModelsPath
             // 
             lblModelsPath.AutoEllipsis = true;
-            lblModelsPath.Location = new Point(12, 268);
+            lblModelsPath.Location = new Point(12, 293);
             lblModelsPath.Name = "lblModelsPath";
             lblModelsPath.Size = new Size(420, 18);
-            lblModelsPath.TabIndex = 8;
+            lblModelsPath.TabIndex = 9;
             lblModelsPath.Text = "Модели: —";
             // 
             // btnChangeModelsDir
             // 
-            btnChangeModelsDir.Location = new Point(12, 290);
+            btnChangeModelsDir.Location = new Point(12, 315);
             btnChangeModelsDir.Name = "btnChangeModelsDir";
             btnChangeModelsDir.Size = new Size(200, 25);
-            btnChangeModelsDir.TabIndex = 9;
+            btnChangeModelsDir.TabIndex = 10;
             btnChangeModelsDir.Text = "Изменить…";
             btnChangeModelsDir.UseVisualStyleBackColor = true;
             btnChangeModelsDir.Click += btnChangeModelsDir_Click;
             // 
             // btnResetModelsDir
             // 
-            btnResetModelsDir.Location = new Point(220, 290);
+            btnResetModelsDir.Location = new Point(220, 315);
             btnResetModelsDir.Name = "btnResetModelsDir";
             btnResetModelsDir.Size = new Size(212, 25);
-            btnResetModelsDir.TabIndex = 10;
+            btnResetModelsDir.TabIndex = 11;
             btnResetModelsDir.Text = "Сбросить к папке приложения";
             btnResetModelsDir.UseVisualStyleBackColor = true;
             btnResetModelsDir.Click += btnResetModelsDir_Click;
             // 
             // lblModelsDirHint
             // 
-            lblModelsDirHint.Location = new Point(12, 322);
+            lblModelsDirHint.Location = new Point(12, 347);
             lblModelsDirHint.Name = "lblModelsDirHint";
             lblModelsDirHint.Size = new Size(420, 34);
-            lblModelsDirHint.TabIndex = 11;
+            lblModelsDirHint.TabIndex = 12;
             lblModelsDirHint.Text = "Все модели должны лежать в одном каталоге. Проверка выполняется при применении: отсутствующие файлы не дадут применить настройки.";
             // 
             // btnApplyEngineSettings
             // 
-            btnApplyEngineSettings.Location = new Point(12, 362);
+            btnApplyEngineSettings.Location = new Point(12, 387);
             btnApplyEngineSettings.Name = "btnApplyEngineSettings";
             btnApplyEngineSettings.Size = new Size(160, 29);
-            btnApplyEngineSettings.TabIndex = 12;
+            btnApplyEngineSettings.TabIndex = 13;
             btnApplyEngineSettings.Text = "Применить";
             btnApplyEngineSettings.UseVisualStyleBackColor = true;
             btnApplyEngineSettings.Click += btnApplyEngineSettings_Click;
             // 
             // lblEngineSettingsStatus
             // 
-            lblEngineSettingsStatus.Location = new Point(180, 366);
+            lblEngineSettingsStatus.Location = new Point(180, 391);
             lblEngineSettingsStatus.Name = "lblEngineSettingsStatus";
             lblEngineSettingsStatus.Size = new Size(252, 44);
-            lblEngineSettingsStatus.TabIndex = 13;
+            lblEngineSettingsStatus.TabIndex = 14;
             lblEngineSettingsStatus.ForeColor = SystemColors.GrayText;
             // 
             // Form1
@@ -423,6 +437,7 @@
         private Label lblDpiHint;
         private CheckBox chkCleanImage;
         private CheckBox chkPostCorrection;
+        private CheckBox chkOrientationCorrection;
         private Button btnResetSettings;
         private Label lblProvider;
         private ComboBox cmbProvider;

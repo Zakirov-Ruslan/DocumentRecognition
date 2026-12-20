@@ -74,6 +74,12 @@ namespace DocumentRecognition.Console
                 DefaultValueFactory = _ => true
             };
 
+            var orientationCorrectionOption = new Option<bool>("--orientation-correction")
+            {
+                Description = "Корректировать ориентацию документа (по умолчанию включено; --orientation-correction false — отключить)",
+                DefaultValueFactory = _ => true
+            };
+
             var rootCommand = new RootCommand(Description);
             rootCommand.Add(inputOption);
             rootCommand.Add(jsonOption);
@@ -84,6 +90,7 @@ namespace DocumentRecognition.Console
             rootCommand.Add(modelsDirOption);
             rootCommand.Add(threadsOption);
             rootCommand.Add(postCorrectionOption);
+            rootCommand.Add(orientationCorrectionOption);
 
             rootCommand.SetAction(async (parseResult, cancellationToken) =>
             {
@@ -102,7 +109,8 @@ namespace DocumentRecognition.Console
                     Dpi = dpi,
                     // Если запрошено отладочное изображение, рамки детекций в нём нужны.
                     CleanImage = string.IsNullOrWhiteSpace(debugImagePath),
-                    EnablePostCorrection = parseResult.GetValue(postCorrectionOption)
+                    EnablePostCorrection = parseResult.GetValue(postCorrectionOption),
+                    EnableOrientationCorrection = parseResult.GetValue(orientationCorrectionOption)
                 };
                 options.Normalize();
 

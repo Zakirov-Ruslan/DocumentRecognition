@@ -45,6 +45,12 @@ namespace DocumentRecognition.Core.Models.Options
         public bool EnablePostCorrection { get; set; } = true;
 
         /// <summary>
+        /// <c>true</c> (по умолчанию) — корректировать ориентацию документа
+        /// классификатором ориентации перед разметкой и OCR.
+        /// </summary>
+        public bool EnableOrientationCorrection { get; set; } = true;
+
+        /// <summary>
         /// Проверяет, попадает ли значение DPI в допустимый диапазон.
         /// </summary>
         public static bool IsDpiInRange(int dpi)

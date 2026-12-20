@@ -64,7 +64,8 @@ namespace DocumentRecognition.WebApi
                     {
                         Dpi = request.Dpi ?? DrawingRecognitionOptions.DefaultDpi,
                         CleanImage = request.CleanImage ?? true,
-                        EnablePostCorrection = request.EnablePostCorrection ?? true
+                        EnablePostCorrection = request.EnablePostCorrection ?? true,
+                        EnableOrientationCorrection = request.EnableOrientationCorrection ?? true
                     };
 
                     try
@@ -93,7 +94,8 @@ namespace DocumentRecognition.WebApi
                     operation.Summary = "Распознаёт чертёж и возвращает основную надпись и технические требования";
                     operation.Description = "Принимает PDF в multipart/form-data: file (обязательно), " +
                         "dpi (200–900, по умолчанию 200), cleanImage (без отладочных рамок, по умолчанию true), " +
-                        "enablePostCorrection (посткоррекция технических требований, по умолчанию true). " +
+                        "enablePostCorrection (посткоррекция технических требований, по умолчанию true), " +
+                        "enableOrientationCorrection (корректировка ориентации документа, по умолчанию true). " +
                         "Параметр includeDebugImage=true добавляет отладочное изображение в base64, " +
                         "includeRegions=true — координаты областей распознавания.";
                     return operation;
