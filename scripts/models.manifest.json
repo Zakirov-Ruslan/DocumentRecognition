@@ -40,16 +40,16 @@
       "sha256": "54d92ec6d2873654d1def513c7a95951402eac2f3b90f5c9c382640bb3f6bbb5"
     },
     {
-      "name": "ocr_postcorrection.onnx",
-      "target": "ocr_postcorrection/ocr_postcorrection.onnx",
+      "name": "ocr_postcorrection_v6.onnx",
+      "target": "ocr_postcorrection/ocr_postcorrection_v6.onnx",
       "size": 8559748,
-      "sha256": "0c02fb4a314fb097d9f7f3e42bd6160d3d4754a60153395ceeb7b7c0d0655df0"
+      "sha256": "7a397385055503f7e33ae638e5bdf30b8520177cd49994780210b20a7db06ece"
     },
     {
-      "name": "onnx_meta.json",
+      "name": "onnx_meta_v6.json",
       "target": "ocr_postcorrection/onnx_meta.json",
-      "size": 3186,
-      "sha256": "ead660bfeae3849dae67009734ea2e09dee232b7f1a4e246a848fe177ef74abb"
+      "size": 3592,
+      "sha256": "95b25c308ac7c226b6b89e3b0319cf277c6961872947f2f93ddaa4761763bcdc"
     }
   ]
 }

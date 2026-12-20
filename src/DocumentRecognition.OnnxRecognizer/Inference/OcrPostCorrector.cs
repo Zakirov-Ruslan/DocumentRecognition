@@ -63,14 +63,47 @@ namespace DocumentRecognition.OnnxRecognizer
 
         /// <summary>
         /// Проверяет наличие обязательных файлов модели в каталоге.
+        /// Имя ONNX-файла берётся из <c>onnx_meta.json</c>, поэтому поддерживаются разные версии модели.
         /// </summary>
         public static bool IsModelAvailable(string modelDirectory)
         {
             if (string.IsNullOrWhiteSpace(modelDirectory))
                 return false;
 
-            return File.Exists(Path.Combine(modelDirectory, MetaFileName))
-                && File.Exists(Path.Combine(modelDirectory, DefaultModelFileName));
+            string metaPath = Path.Combine(modelDirectory, MetaFileName);
+            if (!File.Exists(metaPath))
+                return false;
+
+            string modelFileName = ReadModelFileName(metaPath);
+            if (string.IsNullOrWhiteSpace(modelFileName))
+                return false;
+
+            return File.Exists(Path.Combine(modelDirectory, modelFileName));
+        }
+
+        private static string ReadModelFileName(string metaPath)
+        {
+            try
+            {
+                using (FileStream stream = File.OpenRead(metaPath))
+                using (JsonDocument doc = JsonDocument.Parse(stream))
+                {
+                    JsonElement root = doc.RootElement;
+
+                    if (root.TryGetProperty("files", out JsonElement files) &&
+                        files.TryGetProperty("single", out JsonElement single) &&
+                        single.ValueKind == JsonValueKind.String)
+                    {
+                        return single.GetString();
+                    }
+
+                    return DefaultModelFileName;
+                }
+            }
+            catch (Exception ex) when (ex is JsonException || ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return null;
+            }
         }
 
         /// <inheritdoc />
