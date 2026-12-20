@@ -17,13 +17,13 @@ namespace DocumentRecognition.OnnxRecognizer
     /// </summary>
     /// <remarks>
     /// В каталоге модели должны лежать <c>onnx_meta.json</c> (словарь и конфигурация) и
-    /// <c>ocr_postcorrection.onnx</c> (имя файла читается из метаданных).
+    /// ONNX-файл, имя которого указано в метаданных (сейчас <c>ocr_postcorrection_v6.onnx</c>).
     /// Инференс выполняется на CPU; декодер и greedy-цикл находятся внутри ONNX-графа.
     /// </remarks>
     public sealed class OcrPostCorrector : IInferenceEngine, IDisposable
     {
         private const string MetaFileName = "onnx_meta.json";
-        private const string DefaultModelFileName = "ocr_postcorrection.onnx";
+        private const string DefaultModelFileName = "ocr_postcorrection_v6.onnx";
 
         private static readonly Regex NumberDegreeRegex = new Regex(@"^(\d{1,2})°\s+", RegexOptions.Compiled);
         private static readonly Regex DegreeCRegex = new Regex(@"°\s*[СC]", RegexOptions.Compiled);
@@ -132,7 +132,7 @@ namespace DocumentRecognition.OnnxRecognizer
         }
 
         /// <summary>
-        /// Пакетная коррекция строк одним вызовом ocr_postcorrection.onnx (динамический batch).
+        /// Пакетная коррекция строк одним вызовом ONNX-модели посткоррекции (динамический batch).
         /// Размер пакета задаётся параметром <paramref name="batchSize"/>.
         /// </summary>
         public string[] CorrectBatch(IReadOnlyList<string> texts, int batchSize = 32, int? maxNewTokens = null)
