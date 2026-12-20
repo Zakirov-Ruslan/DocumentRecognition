@@ -1,6 +1,6 @@
 @DocumentRecognition.WebApi_HostAddress = http://localhost:5264
 
-# Распознавание чертежа: отправьте PDF-файл в multipart/form-data (поле "file").
+# Распознавание чертежа: отправьте PDF или растровое изображение в multipart/form-data (поле "file").
 POST {{DocumentRecognition.WebApi_HostAddress}}/recognize
 Content-Type: multipart/form-data; boundary=----DrawingBoundary
 

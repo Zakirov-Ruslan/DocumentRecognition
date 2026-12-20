@@ -31,7 +31,8 @@ namespace DocumentRecognition.Application.Models
         public int ImageHeight { get; set; }
 
         /// <summary>
-        /// DPI растеризации PDF (нужен для перевода пикселей в миллиметры).
+        /// Эффективный DPI изображения (для PDF — растеризации, для растра — оценка/запасное значение);
+        /// нужен для перевода пикселей в миллиметры.
         /// </summary>
         public int Dpi { get; set; }
 

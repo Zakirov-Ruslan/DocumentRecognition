@@ -51,7 +51,7 @@ namespace DocumentRecognition.WebApi
                     [FromServices] DocumentRecognitionService recognitionService) =>
                 {
                     if (request.File is null || request.File.Length == 0)
-                        return Results.BadRequest("PDF-файл не передан (ожидается multipart/form-data, поле \"file\").");
+                        return Results.BadRequest("Файл не передан (ожидается multipart/form-data, поле \"file\").");
 
                     if (request.Dpi is int requestedDpi && !DrawingRecognitionOptions.IsDpiInRange(requestedDpi))
                     {
@@ -92,7 +92,8 @@ namespace DocumentRecognition.WebApi
                 .WithOpenApi(operation =>
                 {
                     operation.Summary = "Распознаёт чертёж и возвращает основную надпись и технические требования";
-                    operation.Description = "Принимает PDF в multipart/form-data: file (обязательно), " +
+                    operation.Description = "Принимает PDF или растровое изображение (PNG, JPEG, BMP, TIFF, WebP) " +
+                        "в multipart/form-data: file (обязательно), " +
                         "dpi (200–900, по умолчанию 200), cleanImage (без отладочных рамок, по умолчанию true), " +
                         "enablePostCorrection (посткоррекция технических требований, по умолчанию true), " +
                         "enableOrientationCorrection (корректировка ориентации документа, по умолчанию true). " +

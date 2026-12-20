@@ -51,6 +51,12 @@ namespace DocumentRecognition.Core.Models.Options
         public bool EnableOrientationCorrection { get; set; } = true;
 
         /// <summary>
+        /// Входные данные — растровое изображение без известного DPI растеризации.
+        /// Устанавливается оркестратором при загрузке документа и не задаётся пользователем.
+        /// </summary>
+        public bool IsRasterImage { get; set; }
+
+        /// <summary>
         /// Проверяет, попадает ли значение DPI в допустимый диапазон.
         /// </summary>
         public static bool IsDpiInRange(int dpi)
@@ -71,6 +77,14 @@ namespace DocumentRecognition.Core.Models.Options
                 Dpi = MinDpi;
             else if (Dpi > MaxDpi)
                 Dpi = MaxDpi;
+        }
+
+        /// <summary>
+        /// Поверхностная копия параметров (для передачи служебных флагов без мутации исходного объекта).
+        /// </summary>
+        public DrawingRecognitionOptions Copy()
+        {
+            return (DrawingRecognitionOptions)MemberwiseClone();
         }
     }
 }

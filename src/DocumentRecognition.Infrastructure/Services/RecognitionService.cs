@@ -113,12 +113,9 @@ namespace DocumentRecognition.Infrastructure.Services
                 imageBytes = ms.ToArray();
             }
 
-            // mm to px scale
-            double scale = options.Dpi / 25.4;
-
             var cleanImage = options.CleanImage;
 
-            using (Mat srcMat = Cv2.ImDecode(imageBytes, ImreadModes.Color))
+            using (Mat srcMat = DecodeImage(imageBytes))
             {
                 var orientedMat = options.EnableOrientationCorrection
                     ? engines.OrientationClassifier.EnsureImageOrientation(srcMat)
@@ -127,6 +124,19 @@ namespace DocumentRecognition.Infrastructure.Services
                 try
                 {
                     var layoutDetections = engines.LayoutDetector.Detect(orientedMat);
+
+                    var effectiveDpi = options.Dpi;
+
+                    if (options.IsRasterImage)
+                    {
+                        var estimatedDpi = EstimateDpiFromTitleBlock(layoutDetections);
+
+                        if (estimatedDpi.HasValue)
+                            effectiveDpi = estimatedDpi.Value;
+                    }
+
+                    // mm to px scale
+                    double scale = effectiveDpi / 25.4;
 
                     var detectionsDict = layoutDetections
                         .GroupBy(d => d.Label)
@@ -335,7 +345,7 @@ namespace DocumentRecognition.Infrastructure.Services
                         regions,
                         orientedMat.Width,
                         orientedMat.Height,
-                        options.Dpi);
+                        effectiveDpi);
 
                     return res;
                 }
@@ -345,6 +355,199 @@ namespace DocumentRecognition.Infrastructure.Services
                         orientedMat.Dispose();
                 }
             }
+        }
+
+        /// <summary>
+        /// Декодирует растровое изображение в 8-битный BGR. Для PNG/WebP/TIFF с прозрачностью
+        /// полупрозрачные пиксели накладываются на белый фон, чтобы фон чертежа не стал чёрным.
+        /// </summary>
+        private static Mat DecodeImage(byte[] imageBytes)
+        {
+            if (IsJpeg(imageBytes))
+            {
+                var jpeg = Cv2.ImDecode(imageBytes, ImreadModes.Color);
+
+                if (jpeg.Empty())
+                {
+                    jpeg.Dispose();
+                    throw new InvalidDataException("Не удалось декодировать JPEG-изображение.");
+                }
+
+                return jpeg;
+            }
+
+            var decoded = Cv2.ImDecode(imageBytes, ImreadModes.Unchanged);
+
+            if (decoded.Empty())
+            {
+                decoded.Dispose();
+                throw new InvalidDataException(
+                    "Не удалось декодировать изображение. Ожидается PDF или растровое изображение " +
+                    "(PNG, JPEG, BMP, TIFF, WebP).");
+            }
+
+            var type = decoded.Type();
+
+            if (type == MatType.CV_8UC3)
+                return decoded;
+
+            if (type == MatType.CV_8UC1)
+            {
+                var bgr = new Mat();
+
+                try
+                {
+                    Cv2.CvtColor(decoded, bgr, ColorConversionCodes.GRAY2BGR);
+                }
+                catch
+                {
+                    bgr.Dispose();
+                    throw;
+                }
+                finally
+                {
+                    decoded.Dispose();
+                }
+
+                return bgr;
+            }
+
+            if (type == MatType.CV_8UC4)
+            {
+                try
+                {
+                    return FlattenAlphaOntoWhite(decoded);
+                }
+                finally
+                {
+                    decoded.Dispose();
+                }
+            }
+
+            // 16-битные и прочие форматы: OpenCV приводит их к 8-битному BGR.
+            decoded.Dispose();
+
+            var fallback = Cv2.ImDecode(imageBytes, ImreadModes.Color);
+
+            if (fallback.Empty())
+            {
+                fallback.Dispose();
+                throw new InvalidDataException("Не удалось преобразовать изображение в 8-битный BGR.");
+            }
+
+            return fallback;
+        }
+
+        private static bool IsJpeg(byte[] imageBytes)
+        {
+            return imageBytes.Length >= 3 &&
+                imageBytes[0] == 0xFF &&
+                imageBytes[1] == 0xD8 &&
+                imageBytes[2] == 0xFF;
+        }
+
+        private static Mat FlattenAlphaOntoWhite(Mat bgra)
+        {
+            Cv2.Split(bgra, out var channels);
+            var invertedAlpha = new Mat();
+            var bgrChannels = new Mat[3];
+
+            try
+            {
+                Cv2.BitwiseNot(channels[3], invertedAlpha);
+
+                for (var i = 0; i < 3; i++)
+                {
+                    var scaledColor = new Mat();
+
+                    try
+                    {
+                        Cv2.Multiply(channels[i], channels[3], scaledColor, 1.0 / 255.0);
+
+                        var blended = new Mat();
+
+                        try
+                        {
+                            Cv2.Add(scaledColor, invertedAlpha, blended);
+                            bgrChannels[i] = blended;
+                        }
+                        catch
+                        {
+                            blended.Dispose();
+                            throw;
+                        }
+                    }
+                    finally
+                    {
+                        scaledColor.Dispose();
+                    }
+                }
+
+                var bgr = new Mat();
+                Cv2.Merge(bgrChannels, bgr);
+                return bgr;
+            }
+            finally
+            {
+                invertedAlpha.Dispose();
+
+                foreach (var channel in channels)
+                    channel?.Dispose();
+
+                foreach (var channel in bgrChannels)
+                    channel?.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Оценивает DPI растрового изображения по ширине основной надписи (185 мм по ГОСТ 2.104-68).
+        /// Ширина используется как основной ориентир: ошибка bbox в пикселях даёт меньшую
+        /// относительную погрешность, чем по высоте 55/63 мм.
+        /// </summary>
+        private static int? EstimateDpiFromTitleBlock(List<DrawingLayoutDetection> layoutDetections)
+        {
+            if (layoutDetections == null || layoutDetections.Count == 0)
+                return null;
+
+            DrawingLayoutDetection titleBlock = null;
+
+            foreach (var detection in layoutDetections)
+            {
+                if (detection == null || detection.Box.Width <= 0 || detection.Box.Height <= 0)
+                    continue;
+
+                if (!string.Equals(detection.Label, "title_block_2", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(detection.Label, "title_block_2a", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                if (titleBlock == null ||
+                    detection.Box.X + detection.Box.Y > titleBlock.Box.X + titleBlock.Box.Y)
+                {
+                    titleBlock = detection;
+                }
+            }
+
+            if (titleBlock == null)
+                return null;
+
+            const double titleBlockWidthMm = 185.0;
+            const double mmPerInch = 25.4;
+            const double minEstimatedDpi = 50.0;
+            const double maxEstimatedDpi = 1200.0;
+
+            var dpi = titleBlock.Box.Width / titleBlockWidthMm * mmPerInch;
+
+            if (double.IsNaN(dpi) || double.IsInfinity(dpi) || dpi <= 0.0)
+                return null;
+
+            if (dpi < minEstimatedDpi)
+                dpi = minEstimatedDpi;
+            else if (dpi > maxEstimatedDpi)
+                dpi = maxEstimatedDpi;
+
+            return (int)Math.Round(dpi);
         }
 
         /// <summary>

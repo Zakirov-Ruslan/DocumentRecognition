@@ -18,9 +18,9 @@ namespace DocumentRecognition.Core.Interfaces
         /// <summary>
         /// Распознаёт чертёж на изображении.
         /// </summary>
-        /// <param name="jpegStream">Изображение страницы документа.</param>
+        /// <param name="jpegStream">Изображение страницы документа (PDF-страница или растровый файл).</param>
         /// <param name="options">
-        /// Параметры обработки: DPI растеризации и режим отладочного изображения.
+        /// Параметры обработки: DPI, режим отладочного изображения и признак растрового входа.
         /// </param>
         Task<DrawingRecognitionResult> RecognizeDrawing(Stream jpegStream, DrawingRecognitionOptions options);
     }

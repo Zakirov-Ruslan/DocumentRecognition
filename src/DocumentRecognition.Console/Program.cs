@@ -28,7 +28,7 @@ namespace DocumentRecognition.Console
         {
             var inputOption = new Option<FileInfo>("--input", "--filename")
             {
-                Description = "Путь к PDF-файлу с чертежом",
+                Description = "Путь к PDF-файлу или растровому изображению с чертежом",
                 Required = true
             };
             inputOption.AcceptLegalFilePathsOnly();
@@ -50,7 +50,7 @@ namespace DocumentRecognition.Console
 
             var dpiOption = new Option<int>("--dpi")
             {
-                Description = "DPI при конвертации PDF, обычно 200–900 (по умолчанию 200)"
+                Description = "DPI при конвертации PDF; для изображений используется как запасной, если DPI не оценён по основной надписи"
             };
 
             var providerOption = new Option<string?>("--provider")
