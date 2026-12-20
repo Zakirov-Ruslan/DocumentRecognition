@@ -36,6 +36,7 @@ namespace DocumentRecognition.WindowsForms
         private readonly ToolTip _toolTip;
 
         private Bitmap? _image;
+        private ImageMipChain? _mipChain;
         private int _imageDpi;
 
         private float _scale = 1f;
@@ -218,8 +219,11 @@ namespace DocumentRecognition.WindowsForms
         {
             if (!ReferenceEquals(_image, image))
             {
+                _mipChain?.Dispose();
+                _mipChain = null;
                 _image?.Dispose();
                 _image = image;
+                _mipChain = image != null ? ImageMipChain.TryBuild(image) : null;
             }
 
             _imageDpi = dpi;
@@ -250,6 +254,8 @@ namespace DocumentRecognition.WindowsForms
         /// </summary>
         public void Clear()
         {
+            _mipChain?.Dispose();
+            _mipChain = null;
             _image?.Dispose();
             _image = null;
             _regions.Clear();
@@ -311,17 +317,8 @@ namespace DocumentRecognition.WindowsForms
 
             graphics.CompositingQuality = CompositingQuality.HighSpeed;
             graphics.PixelOffsetMode = PixelOffsetMode.Half;
-            graphics.InterpolationMode = _scale >= 2f
-                ? InterpolationMode.NearestNeighbor
-                : InterpolationMode.HighQualityBilinear;
 
-            var destination = new RectangleF(
-                _offset.X,
-                _offset.Y,
-                _image.Width * _scale,
-                _image.Height * _scale);
-
-            graphics.DrawImage(_image, destination);
+            DrawVisibleImage(graphics);
 
             DrawRegions(graphics);
             DrawBusyOverlay(graphics);
@@ -521,6 +518,8 @@ namespace DocumentRecognition.WindowsForms
             if (disposing)
             {
                 _toolTip.Dispose();
+                _mipChain?.Dispose();
+                _mipChain = null;
                 _image?.Dispose();
                 _image = null;
             }
@@ -727,6 +726,71 @@ namespace DocumentRecognition.WindowsForms
             return new PointF(
                 (point.X - _offset.X) / _scale,
                 (point.Y - _offset.Y) / _scale);
+        }
+
+        /// <summary>
+        /// Рисует только видимую часть изображения, а при уменьшении берёт
+        /// подходящий уровень mip-пирамиды: иначе GDI+ масштабирует весь
+        /// исходный растр на каждой перерисовке.
+        /// </summary>
+        private void DrawVisibleImage(Graphics graphics)
+        {
+            if (_image == null || _scale <= 0f)
+                return;
+
+            var bitmap = _image;
+            var renderScale = _scale;
+
+            if (_mipChain != null)
+            {
+                var mip = _mipChain.SelectLevel(_scale, out var mipScale);
+
+                if (mip != null)
+                {
+                    bitmap = mip;
+                    renderScale = mipScale;
+                }
+            }
+
+            graphics.InterpolationMode = renderScale >= 2f
+                ? InterpolationMode.NearestNeighbor
+                : InterpolationMode.HighQualityBilinear;
+
+            var viewport = new RectangleF(0, 0, ClientSize.Width, ClientSize.Height);
+            var destination = new RectangleF(
+                _offset.X,
+                _offset.Y,
+                bitmap.Width * renderScale,
+                bitmap.Height * renderScale);
+
+            var visible = RectangleF.Intersect(destination, viewport);
+
+            if (visible.IsEmpty || visible.Width <= 0f || visible.Height <= 0f)
+                return;
+
+            // Оставляем по одному пикселю запаса, чтобы интерполяция на краях
+            // не захватывала пустые пиксели за пределами вырезанного фрагмента.
+            var sourceLeft = Math.Clamp((int)Math.Floor((visible.Left - _offset.X) / renderScale) - 1, 0, bitmap.Width);
+            var sourceTop = Math.Clamp((int)Math.Floor((visible.Top - _offset.Y) / renderScale) - 1, 0, bitmap.Height);
+            var sourceRight = Math.Clamp((int)Math.Ceiling((visible.Right - _offset.X) / renderScale) + 1, 0, bitmap.Width);
+            var sourceBottom = Math.Clamp((int)Math.Ceiling((visible.Bottom - _offset.Y) / renderScale) + 1, 0, bitmap.Height);
+
+            if (sourceRight <= sourceLeft || sourceBottom <= sourceTop)
+                return;
+
+            var sourceRect = new RectangleF(
+                sourceLeft,
+                sourceTop,
+                sourceRight - sourceLeft,
+                sourceBottom - sourceTop);
+
+            var destinationRect = new RectangleF(
+                _offset.X + sourceLeft * renderScale,
+                _offset.Y + sourceTop * renderScale,
+                (sourceRight - sourceLeft) * renderScale,
+                (sourceBottom - sourceTop) * renderScale);
+
+            graphics.DrawImage(bitmap, destinationRect, sourceRect, GraphicsUnit.Pixel);
         }
 
         private void DrawRegions(Graphics graphics)
