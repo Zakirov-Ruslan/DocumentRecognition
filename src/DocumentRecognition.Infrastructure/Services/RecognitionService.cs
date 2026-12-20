@@ -313,7 +313,10 @@ namespace DocumentRecognition.Infrastructure.Services
                             continue;
 
                         string name = matchedCells[$"left_r{row}_c{1}"].Text;
-                        DateTime.TryParse(matchedCells[$"left_r{row}_c{3}"].Text, out var signDate);
+                        DateTime? signDate = null;
+
+                        if (DateTime.TryParse(matchedCells[$"left_r{row}_c{3}"].Text, out var parsedDate))
+                            signDate = parsedDate;
 
                         Signature signature = new Signature()
                         {
