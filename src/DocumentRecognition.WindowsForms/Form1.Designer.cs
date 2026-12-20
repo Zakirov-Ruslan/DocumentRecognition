@@ -29,6 +29,7 @@
         private void InitializeComponent()
         {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form1));
+            splitContainer1 = new SplitContainer();
             imageViewer1 = new ImageViewerControl();
             button1 = new Button();
             tabControl1 = new TabControl();
@@ -59,6 +60,10 @@
             lblModelsPath = new Label();
             cmbProvider = new ComboBox();
             lblProvider = new Label();
+            ((System.ComponentModel.ISupportInitialize)splitContainer1).BeginInit();
+            splitContainer1.Panel1.SuspendLayout();
+            splitContainer1.Panel2.SuspendLayout();
+            splitContainer1.SuspendLayout();
             tabControl1.SuspendLayout();
             tabPageTitleBlock.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgvSignatures).BeginInit();
@@ -70,9 +75,9 @@
             // 
             // imageViewer1
             // 
-            imageViewer1.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
             imageViewer1.BackColor = Color.FromArgb(64, 64, 64);
-            imageViewer1.Location = new Point(12, 12);
+            imageViewer1.Dock = DockStyle.Fill;
+            imageViewer1.Location = new Point(0, 0);
             imageViewer1.Name = "imageViewer1";
             imageViewer1.Size = new Size(620, 536);
             imageViewer1.TabIndex = 0;
@@ -81,8 +86,8 @@
             // 
             // button1
             // 
-            button1.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            button1.Location = new Point(644, 519);
+            button1.Dock = DockStyle.Bottom;
+            button1.Location = new Point(0, 0);
             button1.Name = "button1";
             button1.Size = new Size(458, 29);
             button1.TabIndex = 1;
@@ -92,11 +97,11 @@
             // 
             // tabControl1
             // 
-            tabControl1.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             tabControl1.Controls.Add(tabPageTitleBlock);
             tabControl1.Controls.Add(tabPageRequirements);
             tabControl1.Controls.Add(tabPageSettings);
-            tabControl1.Location = new Point(644, 12);
+            tabControl1.Dock = DockStyle.Fill;
+            tabControl1.Location = new Point(0, 0);
             tabControl1.Name = "tabControl1";
             tabControl1.SelectedIndex = 0;
             tabControl1.Size = new Size(458, 500);
@@ -391,14 +396,28 @@
             lblEngineSettingsStatus.TabIndex = 14;
             lblEngineSettingsStatus.ForeColor = SystemColors.GrayText;
             // 
+            // splitContainer1
+            // 
+            splitContainer1.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            splitContainer1.Location = new Point(12, 12);
+            splitContainer1.Name = "splitContainer1";
+            splitContainer1.Panel1.Controls.Add(imageViewer1);
+            splitContainer1.Panel2.Controls.Add(tabControl1);
+            splitContainer1.Panel2.Controls.Add(button1);
+            splitContainer1.Panel2.Padding = new Padding(8, 0, 0, 0);
+            splitContainer1.Size = new Size(1090, 536);
+            splitContainer1.SplitterWidth = 4;
+            splitContainer1.Panel1MinSize = 200;
+            splitContainer1.Panel2MinSize = 200;
+            splitContainer1.SplitterDistance = 620;
+            splitContainer1.TabIndex = 3;
+            // 
             // Form1
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(1114, 560);
-            Controls.Add(tabControl1);
-            Controls.Add(button1);
-            Controls.Add(imageViewer1);
+            Controls.Add(splitContainer1);
             Icon = (Icon)resources.GetObject("$this.Icon");
             Name = "Form1";
             Text = "Document Recognition";
@@ -412,12 +431,17 @@
             tabPageSettings.ResumeLayout(false);
             tabPageSettings.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)numDpi).EndInit();
+            splitContainer1.Panel1.ResumeLayout(false);
+            splitContainer1.Panel2.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)splitContainer1).EndInit();
+            splitContainer1.ResumeLayout(false);
             ResumeLayout(false);
         }
 
         #endregion
 
         private ImageViewerControl imageViewer1;
+        private SplitContainer splitContainer1;
         private Button button1;
         private TabControl tabControl1;
         private TabPage tabPageTitleBlock;
