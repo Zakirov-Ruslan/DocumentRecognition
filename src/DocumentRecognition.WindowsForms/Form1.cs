@@ -50,13 +50,19 @@ namespace DocumentRecognition.WindowsForms
             if (openFileDialog.ShowDialog() != DialogResult.OK)
                 return;
 
+            var options = CreateRecognitionOptions();
+            var fileName = Path.GetFileName(openFileDialog.FileName);
+
             button1.Enabled = false;
+            imageViewer1.BusyText = $"{fileName} — в процессе распознавания…";
 
             try
             {
                 using var fs = new FileStream(openFileDialog.FileName, FileMode.Open, FileAccess.Read);
 
-                var result = await _recognitionService.ProcessAsync(fs, CreateRecognitionOptions());
+                // После загрузки моделей вся цепочка await завершается синхронно,
+                // поэтому без Task.Run инференс выполнился бы в UI-потоке и заморозил окно.
+                var result = await Task.Run(() => _recognitionService.ProcessAsync(fs, options));
 
                 ShowRecognitionImage(result);
                 ShowTitleBlock(result.TitleBlock);
@@ -68,6 +74,7 @@ namespace DocumentRecognition.WindowsForms
             }
             finally
             {
+                imageViewer1.BusyText = null;
                 button1.Enabled = true;
             }
         }

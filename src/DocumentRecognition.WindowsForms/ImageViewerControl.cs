@@ -51,6 +51,7 @@ namespace DocumentRecognition.WindowsForms
         private RecognitionRegion? _hoveredRegion;
         private RecognitionRegion? _selectedRegion;
         private string? _toolTipText;
+        private string? _busyText;
 
         private bool _showLayoutBlocks = true;
         private bool _showTitleBlockCells = true;
@@ -107,6 +108,30 @@ namespace DocumentRecognition.WindowsForms
 
         [Browsable(false)]
         public bool HasImage => _image != null;
+
+        /// <summary>
+        /// Текст-заглушка, отображаемый поверх содержимого во время длительной операции
+        /// (например, распознавания). <c>null</c> или пустая строка — заглушка скрыта.
+        /// </summary>
+        [Browsable(false)]
+        public string? BusyText
+        {
+            get => _busyText;
+            set
+            {
+                var normalized = string.IsNullOrWhiteSpace(value) ? null : value;
+
+                if (string.Equals(_busyText, normalized, StringComparison.Ordinal))
+                    return;
+
+                _busyText = normalized;
+
+                if (_busyText != null)
+                    HideToolTip();
+
+                Invalidate();
+            }
+        }
 
         /// <summary>
         /// Отображать блоки разметки чертежа.
@@ -276,7 +301,10 @@ namespace DocumentRecognition.WindowsForms
 
             if (_image == null)
             {
-                DrawEmptyState(graphics);
+                if (_busyText == null)
+                    DrawEmptyState(graphics);
+
+                DrawBusyOverlay(graphics);
                 DrawBorder(graphics);
                 return;
             }
@@ -296,6 +324,7 @@ namespace DocumentRecognition.WindowsForms
             graphics.DrawImage(_image, destination);
 
             DrawRegions(graphics);
+            DrawBusyOverlay(graphics);
             DrawZoomLabel(graphics);
             DrawBorder(graphics);
         }
@@ -770,6 +799,49 @@ namespace DocumentRecognition.WindowsForms
                 size.Height);
 
             TextRenderer.DrawText(graphics, text, Font, bounds, Color.Gainsboro, TextFormatFlags.NoPrefix);
+        }
+
+        private void DrawBusyOverlay(Graphics graphics)
+        {
+            if (_busyText == null)
+                return;
+
+            using (var dim = new SolidBrush(Color.FromArgb(140, 0, 0, 0)))
+                graphics.FillRectangle(dim, ClientRectangle);
+
+            const int paddingX = 16;
+            const int paddingY = 10;
+            var maxTextWidth = Math.Max(80, ClientSize.Width - paddingX * 2);
+            var textSize = TextRenderer.MeasureText(
+                _busyText,
+                Font,
+                new Size(maxTextWidth, int.MaxValue),
+                TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
+
+            var boxWidth = Math.Min(ClientSize.Width, textSize.Width + paddingX * 2);
+            var boxHeight = Math.Min(ClientSize.Height, textSize.Height + paddingY * 2);
+            var box = new Rectangle(
+                Math.Max(0, (ClientSize.Width - boxWidth) / 2),
+                Math.Max(0, (ClientSize.Height - boxHeight) / 2),
+                boxWidth,
+                boxHeight);
+
+            using (var background = new SolidBrush(Color.FromArgb(230, 32, 32, 32)))
+                graphics.FillRectangle(background, box);
+
+            var textBounds = new Rectangle(
+                box.X + paddingX,
+                box.Y + paddingY,
+                Math.Max(1, box.Width - paddingX * 2),
+                Math.Max(1, box.Height - paddingY * 2));
+
+            TextRenderer.DrawText(
+                graphics,
+                _busyText,
+                Font,
+                textBounds,
+                Color.White,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
         }
 
         private void DrawBorder(Graphics graphics)
