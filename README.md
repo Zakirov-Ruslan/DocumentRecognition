@@ -124,8 +124,6 @@ flowchart TB
 
 Инструменты обучения и экспорта:
 
-Инструменты обучения и экспорта:
-
 - [PaddlePaddle](https://github.com/PaddlePaddle/Paddle) — фреймворк;
 - [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) — OCR-модели (`ch_PP-OCRv5_det`, `ch_PP-LCNet_x1_0_textline_ori_cls`, `rec_*`), словарь кириллицы, модель коррекции перспективы UVDoc;
 - [PaddleDetection](https://github.com/PaddlePaddle/PaddleDetection) — детекторы (RT-DETR и layout-детектор);
