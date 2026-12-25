@@ -154,10 +154,10 @@ flowchart TB
 
 В репозитории моделей нет: суммарно это ≈ 410 МБ. Ограничения git-хостинга: GitHub отклоняет файлы больше 100 МБ, на бесплатном тарифе Git LFS доступно 1 ГБ хранилища и 1 ГБ трафика в месяц.
 
-Модели опубликованы в релизе **[v1.0.2](https://github.com/Zakirov-Ruslan/DocumentRecognition/releases/tag/v1.0.2)** и скачиваются скриптом с проверкой контрольных сумм:
+Модели опубликованы в релизе **[v1.0.3](https://github.com/Zakirov-Ruslan/DocumentRecognition/releases/tag/v1.0.3)** и скачиваются скриптом с проверкой контрольных сумм:
 
 ```powershell
-# по умолчанию берёт источник из scripts/models.manifest.json (релиз v1.0.2)
+# по умолчанию берёт источник из scripts/models.manifest.json (релиз v1.0.3)
 .\scripts\Get-OnnxModels.ps1
 
 # только проверить уже скачанные файлы, ничего не качая
@@ -180,7 +180,7 @@ flowchart TB
 git clone <repo-url>
 cd DocumentRecognition
 
-# моделей в репозитории нет (~410 МБ) — скачиваем их из релиза v1.0.2
+# моделей в репозитории нет (~410 МБ) — скачиваем их из релиза v1.0.3
 .\scripts\Get-OnnxModels.ps1
 
 dotnet build src/DocumentRecognition.sln
