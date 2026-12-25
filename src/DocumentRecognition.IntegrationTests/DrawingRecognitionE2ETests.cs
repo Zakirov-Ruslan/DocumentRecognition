@@ -79,6 +79,30 @@ public sealed class DrawingRecognitionE2ETests : IClassFixture<RecognitionFixtur
     public async Task PerspectivePng_RecognizesCoreTitleBlockFields()
     {
         var result = await _fixture.RecognizeAsync("perspective.png");
+
+        AssertPerspectiveDrawing(result);
+        Assert.Equal(1900, result.ImageWidth);
+        Assert.Equal(2650, result.ImageHeight);
+        Assert.InRange(result.Dpi, 180, 230);
+    }
+
+    [Fact]
+    public async Task PerspectivePng_WithPerspectiveCorrection_RecognizesCoreTitleBlockFields()
+    {
+        var result = await _fixture.RecognizeAsync("perspective.png", enablePerspectiveCorrection: true);
+
+        AssertPerspectiveDrawing(result);
+        // Коррекция перспективы сохраняет размеры обработанного изображения,
+        // поэтому координаты остаются в той же системе отсчёта.
+        Assert.Equal(1900, result.ImageWidth);
+        Assert.Equal(2650, result.ImageHeight);
+        // После выпрямления ширина основной надписи в пикселях оценивается точнее,
+        // поэтому оценка DPI выше, чем на исходном перспективном изображении.
+        Assert.InRange(result.Dpi, 200, 260);
+    }
+
+    private static void AssertPerspectiveDrawing(DrawingRecognitionResult result)
+    {
         var titleBlock = result.TitleBlock;
 
         Assert.Contains("АБВГ.123456.001", titleBlock.Designation);
@@ -95,9 +119,6 @@ public sealed class DrawingRecognitionE2ETests : IClassFixture<RecognitionFixtur
 
         Assert.Contains(titleBlock.Signatures, signature => signature.Date.HasValue);
         AssertTechnicalRequirements(result);
-        Assert.Equal(1900, result.ImageWidth);
-        Assert.Equal(2650, result.ImageHeight);
-        Assert.InRange(result.Dpi, 180, 230);
     }
 
     [Fact]

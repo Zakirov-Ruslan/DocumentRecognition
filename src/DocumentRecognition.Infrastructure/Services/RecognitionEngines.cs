@@ -21,6 +21,7 @@ namespace DocumentRecognition.Infrastructure.Services
         private readonly string _orientationSignature;
         private readonly string _tableSignature;
         private readonly string _postCorrectionSignature;
+        private readonly string _perspectiveCorrectionSignature;
 
         private bool _disposed;
 
@@ -30,23 +31,27 @@ namespace DocumentRecognition.Infrastructure.Services
             DocOrientationClassifier orientationClassifier,
             WiredTableCellDetector tableCellDetector,
             OcrPostCorrector postCorrector,
+            DocumentPerspectiveCorrector perspectiveCorrector,
             string ocrSignature,
             string layoutSignature,
             string orientationSignature,
             string tableSignature,
-            string postCorrectionSignature)
+            string postCorrectionSignature,
+            string perspectiveCorrectionSignature)
         {
             OcrLite = ocrLite;
             LayoutDetector = layoutDetector;
             OrientationClassifier = orientationClassifier;
             TableCellDetector = tableCellDetector;
             PostCorrector = postCorrector;
+            PerspectiveCorrector = perspectiveCorrector;
 
             _ocrSignature = ocrSignature;
             _layoutSignature = layoutSignature;
             _orientationSignature = orientationSignature;
             _tableSignature = tableSignature;
             _postCorrectionSignature = postCorrectionSignature;
+            _perspectiveCorrectionSignature = perspectiveCorrectionSignature;
         }
 
         public OcrLite OcrLite { get; }
@@ -62,12 +67,18 @@ namespace DocumentRecognition.Infrastructure.Services
         /// </summary>
         public OcrPostCorrector PostCorrector { get; }
 
+        /// <summary>
+        /// Модель коррекции перспективы; <c>null</c>, если файл модели не найден.
+        /// </summary>
+        public DocumentPerspectiveCorrector PerspectiveCorrector { get; }
+
         public bool IsInitialized =>
             OcrLite.IsInitialized
             && LayoutDetector.IsInitialized
             && OrientationClassifier.IsInitialized
             && TableCellDetector.IsInitialized
-            && (PostCorrector == null || PostCorrector.IsInitialized);
+            && (PostCorrector == null || PostCorrector.IsInitialized)
+            && (PerspectiveCorrector == null || PerspectiveCorrector.IsInitialized);
 
         /// <summary>
         /// Создаёт набор движков под настройки, переиспользуя подходящие движки из <paramref name="previous"/>.
@@ -85,11 +96,15 @@ namespace DocumentRecognition.Infrastructure.Services
                 out var layoutSignature,
                 out var orientationSignature,
                 out var tableSignature,
-                out var postCorrectionSignature);
+                out var postCorrectionSignature,
+                out var perspectiveCorrectionSignature);
 
             var modelsDirectory = settings.ResolveModelsDirectory();
             var postCorrectionDirectory = settings.ResolvePostCorrectionDirectory();
             var postCorrectorAvailable = OcrPostCorrector.IsModelAvailable(postCorrectionDirectory);
+            var perspectiveModelPath = settings.ResolvePerspectiveCorrectionModelPath();
+            var perspectiveCorrectorAvailable = !string.IsNullOrWhiteSpace(perspectiveModelPath)
+                && File.Exists(perspectiveModelPath);
 
             var ocrLite = previous != null && previous._ocrSignature == ocrSignature
                 ? previous.OcrLite
@@ -131,17 +146,37 @@ namespace DocumentRecognition.Infrastructure.Services
                 Console.WriteLine($"[RecognitionEngines] Модель посткоррекции OCR не найдена: {postCorrectionDirectory ?? "<не задан каталог>"}. Посткоррекция отключена.");
             }
 
+            DocumentPerspectiveCorrector perspectiveCorrector;
+            if (previous != null && previous._perspectiveCorrectionSignature == perspectiveCorrectionSignature)
+            {
+                perspectiveCorrector = previous.PerspectiveCorrector;
+            }
+            else if (perspectiveCorrectorAvailable)
+            {
+                perspectiveCorrector = new DocumentPerspectiveCorrector(
+                    perspectiveModelPath,
+                    settings.Provider,
+                    settings.Threads);
+            }
+            else
+            {
+                perspectiveCorrector = null;
+                Console.WriteLine($"[RecognitionEngines] Модель коррекции перспективы не найдена: {perspectiveModelPath ?? "<не задан путь>"}. Коррекция перспективы отключена.");
+            }
+
             return new RecognitionEngines(
                 ocrLite,
                 layoutDetector,
                 orientationClassifier,
                 tableCellDetector,
                 postCorrector,
+                perspectiveCorrector,
                 ocrSignature,
                 layoutSignature,
                 orientationSignature,
                 tableSignature,
-                postCorrectionSignature);
+                postCorrectionSignature,
+                perspectiveCorrectionSignature);
         }
 
         /// <summary>
@@ -155,13 +190,15 @@ namespace DocumentRecognition.Infrastructure.Services
                 out var layoutSignature,
                 out var orientationSignature,
                 out var tableSignature,
-                out var postCorrectionSignature);
+                out var postCorrectionSignature,
+                out var perspectiveCorrectionSignature);
 
             return _ocrSignature == ocrSignature
                 && _layoutSignature == layoutSignature
                 && _orientationSignature == orientationSignature
                 && _tableSignature == tableSignature
-                && _postCorrectionSignature == postCorrectionSignature;
+                && _postCorrectionSignature == postCorrectionSignature
+                && _perspectiveCorrectionSignature == perspectiveCorrectionSignature;
         }
 
         /// <summary>
@@ -174,7 +211,8 @@ namespace DocumentRecognition.Infrastructure.Services
                 LayoutDetector.InitializeAsync(),
                 OrientationClassifier.InitializeAsync(),
                 TableCellDetector.InitializeAsync(),
-                PostCorrector != null ? PostCorrector.InitializeAsync() : Task.CompletedTask);
+                PostCorrector != null ? PostCorrector.InitializeAsync() : Task.CompletedTask,
+                PerspectiveCorrector != null ? PerspectiveCorrector.InitializeAsync() : Task.CompletedTask);
         }
 
         /// <summary>
@@ -201,6 +239,9 @@ namespace DocumentRecognition.Infrastructure.Services
 
             if (PostCorrector != null && !ReferenceEquals(PostCorrector, keep?.PostCorrector))
                 PostCorrector.Dispose();
+
+            if (PerspectiveCorrector != null && !ReferenceEquals(PerspectiveCorrector, keep?.PerspectiveCorrector))
+                PerspectiveCorrector.Dispose();
         }
 
         public void Dispose()
@@ -232,10 +273,12 @@ namespace DocumentRecognition.Infrastructure.Services
             out string layoutSignature,
             out string orientationSignature,
             out string tableSignature,
-            out string postCorrectionSignature)
+            out string postCorrectionSignature,
+            out string perspectiveCorrectionSignature)
         {
             var modelsDirectory = settings.ResolveModelsDirectory();
             var postCorrectionDirectory = settings.ResolvePostCorrectionDirectory();
+            var perspectiveModelPath = settings.ResolvePerspectiveCorrectionModelPath();
 
             ocrSignature = Signature(
                 modelsDirectory,
@@ -264,6 +307,12 @@ namespace DocumentRecognition.Infrastructure.Services
             postCorrectionSignature = Signature(
                 postCorrectionDirectory,
                 OcrPostCorrector.IsModelAvailable(postCorrectionDirectory),
+                settings.Threads);
+
+            perspectiveCorrectionSignature = Signature(
+                perspectiveModelPath,
+                !string.IsNullOrWhiteSpace(perspectiveModelPath) && File.Exists(perspectiveModelPath),
+                settings.Provider,
                 settings.Threads);
         }
 

@@ -65,7 +65,8 @@ namespace DocumentRecognition.WebApi
                         Dpi = request.Dpi ?? DrawingRecognitionOptions.DefaultDpi,
                         CleanImage = request.CleanImage ?? true,
                         EnablePostCorrection = request.EnablePostCorrection ?? true,
-                        EnableOrientationCorrection = request.EnableOrientationCorrection ?? true
+                        EnableOrientationCorrection = request.EnableOrientationCorrection ?? true,
+                        EnablePerspectiveCorrection = request.EnablePerspectiveCorrection ?? false
                     };
 
                     try
@@ -96,7 +97,8 @@ namespace DocumentRecognition.WebApi
                         "в multipart/form-data: file (обязательно), " +
                         "dpi (200–900, по умолчанию 200), cleanImage (без отладочных рамок, по умолчанию true), " +
                         "enablePostCorrection (посткоррекция технических требований, по умолчанию true), " +
-                        "enableOrientationCorrection (корректировка ориентации документа, по умолчанию true). " +
+                        "enableOrientationCorrection (корректировка ориентации документа, по умолчанию true), " +
+                        "enablePerspectiveCorrection (коррекция перспективы документа, по умолчанию false). " +
                         "Параметр includeDebugImage=true добавляет отладочное изображение в base64, " +
                         "includeRegions=true — координаты областей распознавания.";
                     return operation;

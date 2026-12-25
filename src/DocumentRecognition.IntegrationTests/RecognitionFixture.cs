@@ -30,7 +30,8 @@ public sealed class RecognitionFixture : IDisposable
     public async Task<DrawingRecognitionResult> RecognizeAsync(
         string fixtureFileName,
         int dpi = 200,
-        bool enableOrientationCorrection = true)
+        bool enableOrientationCorrection = true,
+        bool enablePerspectiveCorrection = false)
     {
         var fixturePath = Path.Combine(AppContext.BaseDirectory, "Fixtures", fixtureFileName);
 
@@ -46,7 +47,8 @@ public sealed class RecognitionFixture : IDisposable
             Dpi = dpi,
             CleanImage = true,
             EnablePostCorrection = true,
-            EnableOrientationCorrection = enableOrientationCorrection
+            EnableOrientationCorrection = enableOrientationCorrection,
+            EnablePerspectiveCorrection = enablePerspectiveCorrection
         });
     }
 

@@ -32,6 +32,12 @@ namespace DocumentRecognition.Infrastructure.Services
         /// </summary>
         private RecognitionEngines _engines;
 
+        /// <summary>
+        /// Предупреждение об отсутствии модели перспективы выводится один раз, а не на каждый запрос.
+        /// Изменяется только под <see cref="_recognitionLock"/>.
+        /// </summary>
+        private bool _perspectiveUnavailableWarned;
+
         public RecognitionService(IOptionsMonitor<OcrSettings> settingsMonitor)
         {
             _settingsMonitor = settingsMonitor ?? throw new ArgumentNullException(nameof(settingsMonitor));
@@ -117,12 +123,30 @@ namespace DocumentRecognition.Infrastructure.Services
 
             using (Mat srcMat = DecodeImage(imageBytes))
             {
-                var orientedMat = options.EnableOrientationCorrection
-                    ? engines.OrientationClassifier.EnsureImageOrientation(srcMat)
-                    : srcMat;
+                Mat perspectiveMat = srcMat;
+                Mat orientedMat = srcMat;
 
                 try
                 {
+                    // Коррекция перспективы идёт до ориентации: UVDoc обучен на прямых документах,
+                    // а классификатор ориентации устойчив к искажениям.
+                    if (options.EnablePerspectiveCorrection)
+                    {
+                        if (engines.PerspectiveCorrector != null)
+                        {
+                            perspectiveMat = engines.PerspectiveCorrector.Unwarp(srcMat);
+                        }
+                        else if (!_perspectiveUnavailableWarned)
+                        {
+                            _perspectiveUnavailableWarned = true;
+                            Console.WriteLine("[RecognitionService] Запрошена коррекция перспективы, но модель не найдена — шаг пропущен.");
+                        }
+                    }
+
+                    orientedMat = options.EnableOrientationCorrection
+                        ? engines.OrientationClassifier.EnsureImageOrientation(perspectiveMat)
+                        : perspectiveMat;
+
                     var layoutDetections = engines.LayoutDetector.Detect(orientedMat);
 
                     var effectiveDpi = options.Dpi;
@@ -217,24 +241,40 @@ namespace DocumentRecognition.Infrastructure.Services
                                 batchSize: 32
                             );
 
-                            var titleBlockOcrResult = engines.OcrLite.Detect(roiMat, ocrOptions);
+                            using (var deskew = TitleBlockDeskew.TryCreate(roiMat))
+                            {
+                                var titleBlockRoi = deskew != null ? deskew.Image : roiMat;
+                                var titleBlockOcrResult = engines.OcrLite.Detect(titleBlockRoi, ocrOptions);
 
-                            var processor = new TitleBlockProcessor();
-                            matchedCells = processor.ProcessTitleBlockWithOcr(roiMat, titleBlockOcrResult);
+                                var processor = new TitleBlockProcessor();
+                                matchedCells = processor.ProcessTitleBlockWithOcr(titleBlockRoi, titleBlockOcrResult);
 
-                            AddTitleBlockCellRegions(regions, matchedCells, titleBlock.Box.X, titleBlock.Box.Y);
-                            AddOcrLineRegions(
-                                regions,
-                                titleBlockOcrResult,
-                                titleBlock.Box.X,
-                                titleBlock.Box.Y,
-                                label: "title_block",
-                                key: null);
+                                if (deskew != null)
+                                {
+                                    foreach (var cell in matchedCells.Values)
+                                        cell.ExtractedRoi = deskew.MapRectToOriginal(cell.ExtractedRoi);
 
-                            if (!cleanImage)
-                                processor.DrawDebugOcr(roiMat, matchedCells, titleBlockOcrResult);
+                                    if (titleBlockOcrResult?.TextBlocks != null)
+                                    {
+                                        foreach (var textBlock in titleBlockOcrResult.TextBlocks)
+                                            textBlock.BoxPoints = deskew.MapPointsToOriginal(textBlock.BoxPoints);
+                                    }
+                                }
 
-                            // Cv2.ImShow("Detected boxes", roiMat);
+                                AddTitleBlockCellRegions(regions, matchedCells, titleBlock.Box.X, titleBlock.Box.Y);
+                                AddOcrLineRegions(
+                                    regions,
+                                    titleBlockOcrResult,
+                                    titleBlock.Box.X,
+                                    titleBlock.Box.Y,
+                                    label: "title_block",
+                                    key: null);
+
+                                if (!cleanImage)
+                                    processor.DrawDebugOcr(roiMat, matchedCells, titleBlockOcrResult);
+
+                                // Cv2.ImShow("Detected boxes", roiMat);
+                            }
                         }
                     }
 
@@ -354,8 +394,11 @@ namespace DocumentRecognition.Infrastructure.Services
                 }
                 finally
                 {
-                    if (!ReferenceEquals(orientedMat, srcMat))
+                    if (!ReferenceEquals(orientedMat, srcMat) && !ReferenceEquals(orientedMat, perspectiveMat))
                         orientedMat.Dispose();
+
+                    if (!ReferenceEquals(perspectiveMat, srcMat))
+                        perspectiveMat.Dispose();
                 }
             }
         }

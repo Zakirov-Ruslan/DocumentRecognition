@@ -31,5 +31,11 @@ namespace DocumentRecognition.WebApi.Models
         /// Корректировать ориентацию документа классификатором ориентации. По умолчанию <c>true</c>.
         /// </summary>
         public bool? EnableOrientationCorrection { get; set; }
+
+        /// <summary>
+        /// Корректировать перспективу документа моделью UVDoc. По умолчанию <c>false</c>.
+        /// Если файл модели не найден, шаг пропускается с предупреждением.
+        /// </summary>
+        public bool? EnablePerspectiveCorrection { get; set; }
     }
 }

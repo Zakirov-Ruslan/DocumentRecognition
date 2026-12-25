@@ -55,6 +55,13 @@ namespace DocumentRecognition.Infrastructure.Extensions
         public string WiredTableCellDetModel { get; set; } = "RT-DETR-L_wired_table_cell_det.onnx";
 
         /// <summary>
+        /// Модель коррекции перспективы (UVDoc): относительный путь считается от
+        /// <see cref="ResolveModelsDirectory"/>, абсолютный — как есть.
+        /// Модель необязательна: если файла нет, коррекция перспективы отключается.
+        /// </summary>
+        public string PerspectiveCorrectionModel { get; set; } = "UVDoc.onnx";
+
+        /// <summary>
         /// Каталог модели посткоррекции OCR (onnx_meta.json и указанный в нём ONNX-файл):
         /// относительный путь считается от <see cref="ResolveModelsDirectory"/>, абсолютный — как есть.
         /// Если каталога нет, посткоррекция технических требований отключается.
@@ -83,6 +90,20 @@ namespace DocumentRecognition.Infrastructure.Extensions
             return Path.IsPathRooted(ModelsDir)
                 ? ModelsDir
                 : Path.Combine(AppContext.BaseDirectory, ModelsDir);
+        }
+
+        /// <summary>
+        /// Путь к модели коррекции перспективы: относительный — от каталога моделей,
+        /// абсолютный — как есть; <c>null</c>, если путь не задан.
+        /// </summary>
+        public string ResolvePerspectiveCorrectionModelPath()
+        {
+            if (string.IsNullOrWhiteSpace(PerspectiveCorrectionModel))
+                return null;
+
+            return Path.IsPathRooted(PerspectiveCorrectionModel)
+                ? PerspectiveCorrectionModel
+                : Path.Combine(ResolveModelsDirectory(), PerspectiveCorrectionModel);
         }
 
         /// <summary>

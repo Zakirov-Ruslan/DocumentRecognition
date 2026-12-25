@@ -54,6 +54,7 @@ namespace DocumentRecognition.Infrastructure.Extensions
             Set(nameof(OcrSettings.DrawingLayoutDetModel), settings.DrawingLayoutDetModel);
             Set(nameof(OcrSettings.DocOrientationClsModel), settings.DocOrientationClsModel);
             Set(nameof(OcrSettings.WiredTableCellDetModel), settings.WiredTableCellDetModel);
+            Set(nameof(OcrSettings.PerspectiveCorrectionModel), settings.PerspectiveCorrectionModel);
             Set(nameof(OcrSettings.PostCorrectionModelDir), settings.PostCorrectionModelDir);
             Set(nameof(OcrSettings.Provider), settings.Provider.ToString());
             Set(nameof(OcrSettings.Threads), settings.Threads.ToString(CultureInfo.InvariantCulture));

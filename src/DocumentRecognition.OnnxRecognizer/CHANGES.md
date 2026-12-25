@@ -16,6 +16,9 @@
 
 ## Models
 - Added document orientation classification (`DocOrientationClassifier`)
+- Added document perspective correction (`DocumentPerspectiveCorrector`, UVDoc):
+  sampling grid is taken from the model (`grid` output) and applied to the full-resolution
+  source image via remap, so wide-format drawings keep their detail
 - Added drawing layout detection (`DrawingLayoutDetector`)
 - Added wired table cell detection (`WiredTableCellDetector`)
 - Added OCR post-correction inference (`OcrPostCorrector`): Lightweight Char-Transformer (single ONNX graph with Loop decoder, dynamic batch, CPU)

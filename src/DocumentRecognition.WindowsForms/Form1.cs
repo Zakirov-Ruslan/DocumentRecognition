@@ -94,6 +94,7 @@ namespace DocumentRecognition.WindowsForms
             _recognitionOptions.CleanImage = chkCleanImage.Checked;
             _recognitionOptions.EnablePostCorrection = chkPostCorrection.Checked;
             _recognitionOptions.EnableOrientationCorrection = chkOrientationCorrection.Checked;
+            _recognitionOptions.EnablePerspectiveCorrection = chkPerspectiveCorrection.Checked;
             _recognitionOptions.Normalize();
 
             return _recognitionOptions;
@@ -105,6 +106,7 @@ namespace DocumentRecognition.WindowsForms
             chkCleanImage.Checked = true;
             chkPostCorrection.Checked = true;
             chkOrientationCorrection.Checked = true;
+            chkPerspectiveCorrection.Checked = false;
 
             ApplyEngineSettings(new OcrSettings());
         }

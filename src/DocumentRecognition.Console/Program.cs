@@ -80,6 +80,12 @@ namespace DocumentRecognition.Console
                 DefaultValueFactory = _ => true
             };
 
+            var perspectiveCorrectionOption = new Option<bool>("--perspective-correction")
+            {
+                Description = "Корректировать перспективу документа моделью UVDoc (по умолчанию выключено; --perspective-correction true — включить)",
+                DefaultValueFactory = _ => false
+            };
+
             var rootCommand = new RootCommand(Description);
             rootCommand.Add(inputOption);
             rootCommand.Add(jsonOption);
@@ -91,6 +97,7 @@ namespace DocumentRecognition.Console
             rootCommand.Add(threadsOption);
             rootCommand.Add(postCorrectionOption);
             rootCommand.Add(orientationCorrectionOption);
+            rootCommand.Add(perspectiveCorrectionOption);
 
             rootCommand.SetAction(async (parseResult, cancellationToken) =>
             {
@@ -110,7 +117,8 @@ namespace DocumentRecognition.Console
                     // Если запрошено отладочное изображение, рамки детекций в нём нужны.
                     CleanImage = string.IsNullOrWhiteSpace(debugImagePath),
                     EnablePostCorrection = parseResult.GetValue(postCorrectionOption),
-                    EnableOrientationCorrection = parseResult.GetValue(orientationCorrectionOption)
+                    EnableOrientationCorrection = parseResult.GetValue(orientationCorrectionOption),
+                    EnablePerspectiveCorrection = parseResult.GetValue(perspectiveCorrectionOption)
                 };
                 options.Normalize();
 

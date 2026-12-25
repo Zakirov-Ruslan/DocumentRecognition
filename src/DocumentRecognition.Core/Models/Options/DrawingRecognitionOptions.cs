@@ -45,6 +45,13 @@ namespace DocumentRecognition.Core.Models.Options
         public bool EnablePostCorrection { get; set; } = true;
 
         /// <summary>
+        /// <c>false</c> (по умолчанию) — не корректировать перспективу документа.
+        /// <c>true</c> — выпрямлять документ моделью UVDoc перед коррекцией ориентации
+        /// и разметкой. Если файл модели не найден, шаг пропускается с предупреждением.
+        /// </summary>
+        public bool EnablePerspectiveCorrection { get; set; }
+
+        /// <summary>
         /// <c>true</c> (по умолчанию) — корректировать ориентацию документа
         /// классификатором ориентации перед разметкой и OCR.
         /// </summary>

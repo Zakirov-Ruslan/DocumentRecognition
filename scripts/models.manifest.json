@@ -28,6 +28,11 @@
       "sha256": "3798bd3dc93a879f092770454a5c6df668921eec5c434552ed6f1aafd6e37949"
     },
     {
+      "name": "UVDoc.onnx",
+      "size": 31695646,
+      "sha256": "0b4800f073758278f08e7b14880ca73bc1c9b761bf7e4bdb43af0fca210efff7"
+    },
+    {
       "name": "rec_gost_cyrillic_v7.onnx",
       "target": "rec_gost_cyrillic/rec_gost_cyrillic_v7.onnx",
       "size": 8076430,
